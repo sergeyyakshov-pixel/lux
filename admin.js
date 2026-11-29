@@ -1,4 +1,3 @@
-
 (() => {
   'use strict';
 
@@ -92,10 +91,6 @@
           background: #080f1e;
           color: white;
           font: inherit;
-        }
-
-        #luxDashboard select option {
-          background: #101b30;
         }
 
         #luxDashboard button {
@@ -199,19 +194,11 @@
           </select>
 
           <label>Текст публикации</label>
-          <textarea
-            id="newsContent"
-            rows="7"
-            maxlength="10000"
-            required
-          ></textarea>
+          <textarea id="newsContent" rows="7"
+            maxlength="10000" required></textarea>
 
           <label>
-            <input
-              id="newsPublished"
-              type="checkbox"
-              style="width:auto"
-            >
+            <input id="newsPublished" type="checkbox">
             Опубликовать сразу
           </label>
 
@@ -219,13 +206,8 @@
             <button class="primary" id="saveNews">
               Сохранить публикацию
             </button>
-
-            <button
-              type="button"
-              class="secondary"
-              id="cancelEdit"
-              hidden
-            >
+            <button type="button" class="secondary"
+              id="cancelEdit" hidden>
               Отмена
             </button>
           </div>
@@ -234,7 +216,6 @@
 
       <div class="card">
         <h2>📰 Управление публикациями</h2>
-
         <div class="toolbar">
           <button class="secondary" data-filter="all">Все</button>
           <button class="secondary" data-filter="Новости">📰 Новости</button>
@@ -242,29 +223,29 @@
           <button class="secondary" data-filter="Мини-игры">🎮 Мини-игры</button>
           <button class="secondary" data-filter="draft">Черновики</button>
         </div>
-
         <div id="newsList">Загрузка...</div>
       </div>
 
       <div class="card">
         <h2>📋 Заявки на вакансии</h2>
-        <p class="muted">
-          Здесь отображаются только заявки на должности,
-          ожидающие решения администрации.
-        </p>
+        <p id="vacancyCount" class="muted"></p>
 
-        <div class="toolbar">
-          <button class="secondary" id="refreshVacancies">
-            🔄 Обновить заявки
-          </button>
+        <div class="toolbar" id="vacancyFilters">
+          <button class="primary" data-vacancy-filter="all">Все</button>
+          <button class="secondary" data-vacancy-filter="pending">Ожидают</button>
+          <button class="secondary" data-vacancy-filter="approved">Одобрены</button>
+          <button class="secondary" data-vacancy-filter="rejected">Отклонены</button>
         </div>
+
+        <button class="secondary" id="refreshVacancies">
+          🔄 Обновить заявки
+        </button>
 
         <div id="vacancyList">Загрузка заявок...</div>
       </div>
     `;
 
     const main = document.querySelector('main');
-
     if (!main) {
       message('На странице не найден элемент main.', true);
       return;
@@ -276,10 +257,16 @@
       admin.username + ' · ' + admin.role;
 
     let activeFilter = 'all';
+    let vacancyFilter = 'all';
+    let vacancyBusy = false;
 
-    // -------------------------
+    const VACANCY_STATUSES = {
+      pending: 'Ожидает рассмотрения',
+      approved: 'Одобрена',
+      rejected: 'Отклонена'
+    };
+
     // НОВОСТИ
-    // -------------------------
 
     async function loadNews() {
       const list = $('newsList');
@@ -301,15 +288,12 @@
 
     function renderNews() {
       const list = $('newsList');
-
       let items = newsCache;
 
       if (activeFilter === 'draft') {
         items = items.filter(item => !item.published);
       } else if (activeFilter !== 'all') {
-        items = items.filter(
-          item => item.category === activeFilter
-        );
+        items = items.filter(item => item.category === activeFilter);
       }
 
       if (!items.length) {
@@ -320,22 +304,15 @@
       list.innerHTML = items.map(item => `
         <article class="news">
           <div class="toolbar">
-            <span class="badge">
-              ${esc(item.category || 'Новости')}
-            </span>
-
+            <span class="badge">${esc(item.category || 'Новости')}</span>
             <span class="muted">
               ${item.published ? 'Опубликована' : 'Черновик'}
             </span>
           </div>
 
           <h3>${esc(item.title)}</h3>
-
           <p style="white-space:pre-wrap">${esc(item.content)}</p>
-
-          <small class="muted">
-            ${esc(date(item.created_at))}
-          </small>
+          <small class="muted">${esc(date(item.created_at))}</small>
 
           <div class="toolbar">
             <button class="secondary" data-edit="${esc(item.id)}">
@@ -343,9 +320,7 @@
             </button>
 
             <button class="secondary" data-publish="${esc(item.id)}">
-              ${item.published
-                ? 'Снять с публикации'
-                : 'Опубликовать'}
+              ${item.published ? 'Снять с публикации' : 'Опубликовать'}
             </button>
 
             ${admin.role === 'owner' ? `
@@ -361,7 +336,6 @@
     function resetForm() {
       editingId = null;
       $('newsForm').reset();
-
       $('newsCategory').value = 'Новости';
       $('formTitle').textContent = 'Создать новость 📰';
       $('saveNews').textContent = 'Сохранить публикацию';
@@ -391,19 +365,14 @@
         }
 
         const result = editingId
-          ? await client
-              .from('lux_news')
-              .update(payload)
-              .eq('id', editingId)
-          : await client
-              .from('lux_news')
-              .insert(payload);
+          ? await client.from('lux_news')
+              .update(payload).eq('id', editingId)
+          : await client.from('lux_news').insert(payload);
 
         if (result.error) throw result.error;
 
         resetForm();
         await loadNews();
-
         message('Публикация успешно сохранена! ✦');
 
       } catch (error) {
@@ -424,7 +393,6 @@
 
     $('newsList').addEventListener('click', async event => {
       const target = event.target;
-
       if (!(target instanceof Element)) return;
 
       const edit = target.closest('[data-edit]');
@@ -436,11 +404,9 @@
           const item = newsCache.find(
             news => String(news.id) === edit.dataset.edit
           );
-
           if (!item) throw new Error('Публикация не найдена.');
 
           editingId = item.id;
-
           $('newsTitle').value = item.title;
           $('newsCategory').value = item.category || 'Новости';
           $('newsContent').value = item.content;
@@ -457,11 +423,9 @@
           const item = newsCache.find(
             news => String(news.id) === publish.dataset.publish
           );
-
           if (!item) throw new Error('Публикация не найдена.');
 
-          const { error } = await client
-            .from('lux_news')
+          const { error } = await client.from('lux_news')
             .update({ published: !item.published })
             .eq('id', item.id);
 
@@ -480,34 +444,20 @@
             return;
           }
 
-          const { error } = await client
-            .from('lux_news')
-            .delete()
-            .eq('id', remove.dataset.delete);
+          const { error } = await client.from('lux_news')
+            .delete().eq('id', remove.dataset.delete);
 
           if (error) throw error;
 
           await loadNews();
           message('Публикация удалена.');
         }
-
       } catch (error) {
         message('Ошибка: ' + error.message, true);
       }
     });
 
-    // -------------------------
-    // ЗАЯВКИ НА ВАКАНСИИ
-    // -------------------------
-
-    let vacancyFilter = 'all';
-    let vacancyBusy = false;
-
-    const VACANCY_STATUSES = {
-      pending: 'Ожидает рассмотрения',
-      approved: 'Одобрена',
-      rejected: 'Отклонена'
-    };
+    // ЗАЯВКИ
 
     async function loadVacancies() {
       const list = $('vacancyList');
@@ -516,17 +466,9 @@
       const { data, error } = await client
         .from('lux_applications')
         .select(`
-          id,
-          minecraft_nickname,
-          telegram,
-          message,
-          status,
-          created_at,
-          application_type,
-          position,
-          admin_comment,
-          reviewed_by,
-          reviewed_at
+          id, minecraft_nickname, telegram, message,
+          status, created_at, application_type, position,
+          admin_comment, reviewed_by, reviewed_at
         `)
         .eq('application_type', 'vacancy')
         .order('created_at', { ascending: false });
@@ -542,20 +484,12 @@
 
     function renderVacancies() {
       const list = $('vacancyList');
-      const count = $('vacancyCount');
+      const items = vacancyFilter === 'all'
+        ? vacancyCache
+        : vacancyCache.filter(item => item.status === vacancyFilter);
 
-      let items = vacancyCache;
-
-      if (vacancyFilter !== 'all') {
-        items = items.filter(
-          item => item.status === vacancyFilter
-        );
-      }
-
-      if (count) {
-        count.textContent =
-          `Всего заявок: ${vacancyCache.length} · Показано: ${items.length}`;
-      }
+      $('vacancyCount').textContent =
+        `Всего заявок: ${vacancyCache.length} · Показано: ${items.length}`;
 
       if (!items.length) {
         list.textContent = 'В этой категории заявок пока нет.';
@@ -565,75 +499,43 @@
       list.innerHTML = items.map(item => {
         const pending = item.status === 'pending';
 
-        const statusText =
-          VACANCY_STATUSES[item.status] || item.status;
-
         return `
           <article class="application">
-
             <div class="toolbar">
               <span class="badge">
-                ${esc(statusText)}
+                ${esc(VACANCY_STATUSES[item.status] || item.status)}
               </span>
-
-              <span class="muted">
-                ${esc(date(item.created_at))}
-              </span>
+              <span class="muted">${esc(date(item.created_at))}</span>
             </div>
 
             <h3>👤 ${esc(item.minecraft_nickname)}</h3>
 
-            <p>
-              <strong>Должность:</strong>
-              ${esc(item.position || 'Не указана')}
-            </p>
+            <p><strong>Должность:</strong>
+              ${esc(item.position || 'Не указана')}</p>
 
-            <p>
-              <strong>Telegram:</strong>
-              ${esc(item.telegram || 'Не указан')}
-            </p>
+            <p><strong>Telegram:</strong>
+              ${esc(item.telegram || 'Не указан')}</p>
 
-            <p>
-              <strong>Сообщение:</strong><br>
-              ${esc(item.message || 'Без сообщения')}
-            </p>
+            <p><strong>Сообщение:</strong><br>
+              ${esc(item.message || 'Без сообщения')}</p>
 
             ${!pending ? `
               <div class="muted">
-                <p>
-                  <strong>Дата рассмотрения:</strong>
-                  ${esc(date(item.reviewed_at))}
-                </p>
-
-                <p>
-                  <strong>Комментарий администрации:</strong><br>
-                  ${esc(item.admin_comment || 'Не указан')}
-                </p>
+                <p>Дата рассмотрения: ${esc(date(item.reviewed_at))}</p>
+                <p>Комментарий: ${esc(item.admin_comment || 'Не указан')}</p>
               </div>
             ` : ''}
 
             ${pending ? `
               <div class="toolbar">
-
-                <button
-                  class="success"
-                  data-approve="${esc(item.id)}"
-                  ${vacancyBusy ? 'disabled' : ''}
-                >
+                <button class="success" data-approve="${esc(item.id)}">
                   ✓ Одобрить
                 </button>
-
-                <button
-                  class="danger"
-                  data-reject="${esc(item.id)}"
-                  ${vacancyBusy ? 'disabled' : ''}
-                >
+                <button class="danger" data-reject="${esc(item.id)}">
                   ✕ Отклонить
                 </button>
-
               </div>
             ` : ''}
-
           </article>
         `;
       }).join('');
@@ -641,10 +543,6 @@
 
     async function reviewVacancy(id, newStatus) {
       if (vacancyBusy) return;
-
-      if (!['approved', 'rejected'].includes(newStatus)) {
-        throw new Error('Неизвестный статус заявки.');
-      }
 
       const application = vacancyCache.find(
         item => String(item.id) === String(id)
@@ -658,21 +556,15 @@
 
       if (newStatus === 'rejected') {
         comment = prompt('Укажи причину отклонения:');
-
         if (comment === null) return;
-
         comment = comment.trim();
 
         if (!comment) {
           throw new Error('Причина отклонения обязательна.');
         }
       } else {
-        comment = prompt(
-          'Комментарий администрации (необязательно):'
-        );
-
+        comment = prompt('Комментарий администрации (необязательно):');
         if (comment === null) return;
-
         comment = comment.trim();
       }
 
@@ -695,17 +587,13 @@
 
         if (error) throw error;
 
-        if (!data || data.length === 0) {
-          throw new Error(
-            'Заявка не обновлена. Проверь права Supabase.'
-          );
+        if (!data?.length) {
+          throw new Error('Заявка не обновлена. Проверь права Supabase.');
         }
 
-        message(
-          newStatus === 'approved'
-            ? 'Заявка одобрена! ✓'
-            : 'Заявка отклонена. ✕'
-        );
+        message(newStatus === 'approved'
+          ? 'Заявка одобрена! ✓'
+          : 'Заявка отклонена. ✕');
 
         await loadVacancies();
 
@@ -717,7 +605,6 @@
 
     $('vacancyList').addEventListener('click', async event => {
       const target = event.target;
-
       if (!(target instanceof Element)) return;
 
       const approve = target.closest('[data-approve]');
@@ -725,19 +612,12 @@
 
       try {
         if (approve) {
-          await reviewVacancy(
-            approve.dataset.approve,
-            'approved'
-          );
+          await reviewVacancy(approve.dataset.approve, 'approved');
         }
 
         if (reject) {
-          await reviewVacancy(
-            reject.dataset.reject,
-            'rejected'
-          );
+          await reviewVacancy(reject.dataset.reject, 'rejected');
         }
-
       } catch (error) {
         message('Ошибка модерации: ' + error.message, true);
       }
@@ -745,17 +625,13 @@
 
     $('vacancyFilters').addEventListener('click', event => {
       const button = event.target.closest('[data-vacancy-filter]');
-
       if (!button) return;
 
       vacancyFilter = button.dataset.vacancyFilter;
 
-      $('vacancyFilters')
-        .querySelectorAll('button')
-        .forEach(item => {
-          item.className =
-            item === button ? 'primary' : 'secondary';
-        });
+      $('vacancyFilters').querySelectorAll('button').forEach(item => {
+        item.className = item === button ? 'primary' : 'secondary';
+      });
 
       renderVacancies();
     });
@@ -764,10 +640,6 @@
       await loadVacancies();
       message('Заявки обновлены.');
     });
-
-    // -------------------------
-    // ВЫХОД
-    // -------------------------
 
     $('luxLogout').addEventListener('click', async () => {
       const { error } = await client.auth.signOut();
@@ -787,9 +659,7 @@
     loadVacancies();
   }
 
-  // -------------------------
   // ПРОВЕРКА АДМИНИСТРАТОРА
-  // -------------------------
 
   async function authorize(user) {
     if (!user) {
@@ -813,13 +683,10 @@
 
     admin = data;
     adminUserId = user.id;
-
     createPanel();
   }
 
-  // -------------------------
   // ВХОД
-  // -------------------------
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -830,7 +697,6 @@
     }
 
     const button = form.querySelector('button[type="submit"]');
-
     if (button) button.disabled = true;
 
     message('Выполняется вход...');
@@ -844,7 +710,6 @@
       if (error) throw error;
 
       await authorize(data.user);
-
       message('Добро пожаловать в LUX ADMIN! ✦');
 
     } catch (error) {
@@ -854,9 +719,7 @@
     }
   });
 
-  // -------------------------
   // ВОССТАНОВЛЕНИЕ СЕССИИ
-  // -------------------------
 
   async function initialize() {
     if (!client) {
@@ -866,7 +729,6 @@
 
     try {
       const { data, error } = await client.auth.getSession();
-
       if (error) throw error;
 
       if (data.session?.user) {
@@ -874,7 +736,7 @@
         message('Сессия восстановлена.');
       }
 
-      client.auth.onAuthStateChange((event) => {
+      client.auth.onAuthStateChange(event => {
         if (event === 'SIGNED_OUT') {
           admin = null;
           adminUserId = null;
@@ -883,10 +745,7 @@
       });
 
     } catch (error) {
-      message(
-        'Ошибка восстановления сессии: ' + error.message,
-        true
-      );
+      message('Ошибка восстановления сессии: ' + error.message, true);
     }
   }
 
