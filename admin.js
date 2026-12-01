@@ -1,3 +1,4 @@
+
 (() => {
   'use strict';
 
@@ -14,45 +15,37 @@
   const URL = window.LUX_SUPABASE_URL;
   const KEY = window.LUX_SUPABASE_ANON_KEY;
 
-  const client = URL && KEY && window.supabase?.createClient
+  const db = URL && KEY && window.supabase?.createClient
     ? window.supabase.createClient(URL, KEY)
     : null;
 
-  const CATEGORIES = [
-    'Новости',
-    'Инфраструктура',
-    'Мини-игры'
-  ];
+  const CATEGORIES = ['Новости', 'Инфраструктура', 'Мини-игры'];
 
   let admin = null;
   let adminUserId = null;
   let editingId = null;
   let newsCache = [];
-  let vacancyCache = [];
+  let applications = [];
+  let residents = [];
+
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;',
+    '"': '&quot;', "'": '&#39;'
+  })[c]);
+
+  const date = value => value
+    ? new Date(value).toLocaleString('ru-RU')
+    : 'Не указана';
 
   function message(text, error = false) {
     status.textContent = text;
     status.style.color = error ? '#ff9aaa' : '#9bd0ff';
   }
 
-  function esc(value) {
-    return String(value ?? '').replace(/[&<>"']/g, char => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    })[char]);
-  }
-
-  function date(value) {
-    if (!value) return 'Дата не указана';
-
-    const result = new Date(value);
-
-    return Number.isNaN(result.getTime())
-      ? 'Дата не указана'
-      : result.toLocaleString('ru-RU');
+  function requireAdmin() {
+    if (!admin || !adminUserId || !db) {
+      throw new Error('Нет доступа администратора.');
+    }
   }
 
   function createPanel() {
@@ -64,9 +57,9 @@
     panel.innerHTML = `
       <style>
         #luxDashboard {
-          max-width: 900px;
+          max-width: 950px;
           margin: 30px auto;
-          padding: 18px;
+          padding: 15px;
           color: #eef4ff;
           font-family: system-ui,sans-serif;
         }
@@ -95,7 +88,7 @@
 
         #luxDashboard button {
           padding: 11px 15px;
-          margin: 5px;
+          margin: 4px;
           border: 0;
           border-radius: 10px;
           font-weight: bold;
@@ -127,8 +120,7 @@
           color: white;
         }
 
-        #luxDashboard .news,
-        #luxDashboard .application {
+        #luxDashboard .item {
           padding: 17px;
           margin: 12px 0;
           border: 1px solid #b9d5ff35;
@@ -153,11 +145,11 @@
         #luxDashboard .toolbar {
           display: flex;
           flex-wrap: wrap;
-          gap: 8px;
+          gap: 7px;
           align-items: center;
         }
 
-        #luxDashboard .application p {
+        #luxDashboard .item p {
           white-space: pre-wrap;
           overflow-wrap: anywhere;
         }
@@ -167,9 +159,7 @@
         }
 
         @media(max-width:600px) {
-          #luxDashboard {
-            padding: 10px;
-          }
+          #luxDashboard { padding: 10px; }
         }
       </style>
 
@@ -180,20 +170,20 @@
       </div>
 
       <div class="card">
-        <h2 id="formTitle">Создать новость 📰</h2>
+        <h2 id="formTitle">Создать публикацию 📰</h2>
 
         <form id="newsForm">
           <label>Заголовок</label>
           <input id="newsTitle" maxlength="160" required>
 
           <label>Категория</label>
-          <select id="newsCategory" required>
-            <option value="Новости">📰 Новости</option>
-            <option value="Инфраструктура">🏛️ Инфраструктура</option>
-            <option value="Мини-игры">🎮 Мини-игры</option>
+          <select id="newsCategory">
+            <option value="Новости">Новости</option>
+            <option value="Инфраструктура">Инфраструктура</option>
+            <option value="Мини-игры">Мини-игры</option>
           </select>
 
-          <label>Текст публикации</label>
+          <label>Текст</label>
           <textarea id="newsContent" rows="7"
             maxlength="10000" required></textarea>
 
@@ -202,25 +192,24 @@
             Опубликовать сразу
           </label>
 
-          <div class="toolbar">
-            <button class="primary" id="saveNews">
-              Сохранить публикацию
-            </button>
-            <button type="button" class="secondary"
-              id="cancelEdit" hidden>
-              Отмена
-            </button>
-          </div>
+          <button class="primary" id="saveNews">
+            Сохранить
+          </button>
+
+          <button type="button" class="secondary"
+            id="cancelEdit" hidden>
+            Отмена
+          </button>
         </form>
       </div>
 
       <div class="card">
-        <h2>📰 Управление публикациями</h2>
-        <div class="toolbar">
-          <button class="secondary" data-filter="all">Все</button>
-          <button class="secondary" data-filter="Новости">📰 Новости</button>
-          <button class="secondary" data-filter="Инфраструктура">🏛️ Инфраструктура</button>
-          <button class="secondary" data-filter="Мини-игры">🎮 Мини-игры</button>
+        <h2>📰 Публикации</h2>
+        <div class="toolbar" id="newsFilters">
+          <button class="primary" data-filter="all">Все</button>
+          <button class="secondary" data-filter="Новости">Новости</button>
+          <button class="secondary" data-filter="Инфраструктура">Инфраструктура</button>
+          <button class="secondary" data-filter="Мини-игры">Мини-игры</button>
           <button class="secondary" data-filter="draft">Черновики</button>
         </div>
         <div id="newsList">Загрузка...</div>
@@ -228,204 +217,424 @@
 
       <div class="card">
         <h2>📋 Заявки на вакансии</h2>
-        <p id="vacancyCount" class="muted"></p>
+        <p id="applicationCount" class="muted"></p>
 
-        <div class="toolbar" id="vacancyFilters">
-          <button class="primary" data-vacancy-filter="all">Все</button>
-          <button class="secondary" data-vacancy-filter="pending">Ожидают</button>
-          <button class="secondary" data-vacancy-filter="approved">Одобрены</button>
-          <button class="secondary" data-vacancy-filter="rejected">Отклонены</button>
+        <div class="toolbar" id="applicationFilters">
+          <button class="primary" data-status="all">Все</button>
+          <button class="secondary" data-status="pending">Ожидают</button>
+          <button class="secondary" data-status="approved">Одобрены</button>
+          <button class="secondary" data-status="rejected">Отклонены</button>
         </div>
 
-        <button class="secondary" id="refreshVacancies">
-          🔄 Обновить заявки
+        <button class="secondary" id="refreshApplications">
+          🔄 Обновить
         </button>
 
-        <div id="vacancyList">Загрузка заявок...</div>
+        <div id="applicationList"></div>
+      </div>
+
+      <div class="card">
+        <h2>👥 Жители и паспорта</h2>
+        <p class="muted">Управление цифровыми паспортами жителей LUX.</p>
+
+        <input id="residentSearch"
+          placeholder="Поиск по Minecraft-нику">
+
+        <div id="residentList">Загрузка...</div>
       </div>
     `;
 
     const main = document.querySelector('main');
-    if (!main) {
-      message('На странице не найден элемент main.', true);
-      return;
-    }
+    if (!main) throw new Error('Элемент main не найден.');
 
     main.append(panel);
 
     $('luxAdminName').textContent =
-      admin.username + ' · ' + admin.role;
+      `${admin.username} · ${admin.role}`;
 
-    let activeFilter = 'all';
-    let vacancyFilter = 'all';
-    let vacancyBusy = false;
+    bindPanel();
+    loadAll();
+  }
 
-    const VACANCY_STATUSES = {
-      pending: 'Ожидает рассмотрения',
-      approved: 'Одобрена',
-      rejected: 'Отклонена'
-    };
+  // =========================
+  // НОВОСТИ
+  // =========================
 
-    // НОВОСТИ
+  async function loadNews() {
+    const { data, error } = await db
+      .from('lux_news')
+      .select('id,title,content,category,published,created_at')
+      .order('created_at', { ascending: false });
 
-    async function loadNews() {
-      const list = $('newsList');
-      list.textContent = 'Загружаем публикации...';
+    if (error) throw error;
 
-      const { data, error } = await client
-        .from('lux_news')
-        .select('id,title,content,category,published,created_at')
-        .order('created_at', { ascending: false });
+    newsCache = data || [];
+    renderNews();
+  }
 
-      if (error) {
-        list.textContent = 'Ошибка: ' + error.message;
-        return;
-      }
+  function renderNews(filter = 'all') {
+    const list = $('newsList');
 
-      newsCache = data || [];
-      renderNews();
+    let items = newsCache;
+
+    if (filter === 'draft') {
+      items = items.filter(item => !item.published);
+    } else if (filter !== 'all') {
+      items = items.filter(item => item.category === filter);
     }
 
-    function renderNews() {
-      const list = $('newsList');
-      let items = newsCache;
+    if (!items.length) {
+      list.textContent = 'Публикаций нет.';
+      return;
+    }
 
-      if (activeFilter === 'draft') {
-        items = items.filter(item => !item.published);
-      } else if (activeFilter !== 'all') {
-        items = items.filter(item => item.category === activeFilter);
-      }
+    list.innerHTML = items.map(item => `
+      <article class="item">
+        <span class="badge">${esc(item.category)}</span>
+        <span class="muted">
+          ${item.published ? 'Опубликована' : 'Черновик'}
+        </span>
+        <h3>${esc(item.title)}</h3>
+        <p>${esc(item.content)}</p>
+        <small class="muted">${esc(date(item.created_at))}</small>
 
-      if (!items.length) {
-        list.textContent = 'В этой категории пока нет публикаций.';
-        return;
-      }
+        <div class="toolbar">
+          <button class="secondary" data-edit="${esc(item.id)}">
+            Изменить
+          </button>
 
-      list.innerHTML = items.map(item => `
-        <article class="news">
-          <div class="toolbar">
-            <span class="badge">${esc(item.category || 'Новости')}</span>
-            <span class="muted">
-              ${item.published ? 'Опубликована' : 'Черновик'}
-            </span>
-          </div>
+          <button class="secondary" data-publish="${esc(item.id)}">
+            ${item.published ? 'Снять' : 'Опубликовать'}
+          </button>
 
-          <h3>${esc(item.title)}</h3>
-          <p style="white-space:pre-wrap">${esc(item.content)}</p>
-          <small class="muted">${esc(date(item.created_at))}</small>
-
-          <div class="toolbar">
-            <button class="secondary" data-edit="${esc(item.id)}">
-              ✏️ Изменить
+          ${admin.role === 'owner' ? `
+            <button class="danger" data-delete="${esc(item.id)}">
+              Удалить
             </button>
+          ` : ''}
+        </div>
+      </article>
+    `).join('');
+  }
 
-            <button class="secondary" data-publish="${esc(item.id)}">
-              ${item.published ? 'Снять с публикации' : 'Опубликовать'}
-            </button>
+  function resetNewsForm() {
+    editingId = null;
+    $('newsForm').reset();
+    $('formTitle').textContent = 'Создать публикацию 📰';
+    $('saveNews').textContent = 'Сохранить';
+    $('cancelEdit').hidden = true;
+  }
 
-            ${admin.role === 'owner' ? `
-              <button class="danger" data-delete="${esc(item.id)}">
-                🗑️ Удалить
-              </button>
-            ` : ''}
-          </div>
-        </article>
-      `).join('');
-    }
+  async function saveNews(event) {
+    event.preventDefault();
 
-    function resetForm() {
-      editingId = null;
-      $('newsForm').reset();
-      $('newsCategory').value = 'Новости';
-      $('formTitle').textContent = 'Создать новость 📰';
-      $('saveNews').textContent = 'Сохранить публикацию';
-      $('cancelEdit').hidden = true;
-    }
+    const button = $('saveNews');
+    button.disabled = true;
 
-    $('newsForm').addEventListener('submit', async event => {
-      event.preventDefault();
+    try {
+      requireAdmin();
 
-      const button = $('saveNews');
-      button.disabled = true;
+      const payload = {
+        title: $('newsTitle').value.trim(),
+        content: $('newsContent').value.trim(),
+        category: $('newsCategory').value,
+        published: $('newsPublished').checked
+      };
 
-      try {
-        const payload = {
-          title: $('newsTitle').value.trim(),
-          category: $('newsCategory').value,
-          content: $('newsContent').value.trim(),
-          published: $('newsPublished').checked
-        };
-
-        if (!payload.title || !payload.content) {
-          throw new Error('Заполни заголовок и текст.');
-        }
-
-        if (!CATEGORIES.includes(payload.category)) {
-          throw new Error('Неизвестная категория.');
-        }
-
-        const result = editingId
-          ? await client.from('lux_news')
-              .update(payload).eq('id', editingId)
-          : await client.from('lux_news').insert(payload);
-
-        if (result.error) throw result.error;
-
-        resetForm();
-        await loadNews();
-        message('Публикация успешно сохранена! ✦');
-
-      } catch (error) {
-        message('Ошибка: ' + error.message, true);
-      } finally {
-        button.disabled = false;
+      if (!payload.title || !payload.content) {
+        throw new Error('Заполни заголовок и текст.');
       }
-    });
 
-    $('cancelEdit').addEventListener('click', resetForm);
+      if (!CATEGORIES.includes(payload.category)) {
+        throw new Error('Неизвестная категория.');
+      }
 
-    panel.querySelectorAll('[data-filter]').forEach(button => {
-      button.addEventListener('click', () => {
-        activeFilter = button.dataset.filter;
-        renderNews();
+      const result = editingId
+        ? await db.from('lux_news')
+            .update(payload).eq('id', editingId)
+        : await db.from('lux_news').insert(payload);
+
+      if (result.error) throw result.error;
+
+      resetNewsForm();
+      await loadNews();
+      message('Публикация сохранена! ✦');
+
+    } catch (error) {
+      message(error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // =========================
+  // ЗАЯВКИ НА ВАКАНСИИ
+  // =========================
+
+  async function loadApplications() {
+    const list = $('applicationList');
+    list.textContent = 'Загрузка заявок...';
+
+    const { data, error } = await db
+      .from('lux_applications')
+      .select(`
+        id,
+        minecraft_nickname,
+        telegram,
+        message,
+        status,
+        created_at,
+        application_type,
+        position,
+        admin_comment,
+        reviewed_at
+      `)
+      .eq('application_type', 'vacancy')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    applications = data || [];
+    renderApplications();
+  }
+
+  function renderApplications(filter = 'all') {
+    const list = $('applicationList');
+
+    const items = filter === 'all'
+      ? applications
+      : applications.filter(item => item.status === filter);
+
+    $('applicationCount').textContent =
+      `Всего заявок: ${applications.length} · Показано: ${items.length}`;
+
+    if (!items.length) {
+      list.textContent = 'Заявок пока нет.';
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <article class="item">
+        <span class="badge">${esc(item.status)}</span>
+        <h3>${esc(item.minecraft_nickname)}</h3>
+
+        <p><b>Должность:</b> ${esc(item.position)}</p>
+        <p><b>Telegram:</b> ${esc(item.telegram || 'Не указан')}</p>
+        <p><b>Сообщение:</b> ${esc(item.message || 'Нет')}</p>
+        <p class="muted">${esc(date(item.created_at))}</p>
+
+        ${item.admin_comment ? `
+          <p><b>Комментарий:</b>
+          ${esc(item.admin_comment)}</p>
+        ` : ''}
+
+        ${item.status === 'pending' ? `
+          <button class="success"
+            data-review="approved" data-id="${esc(item.id)}">
+            ✓ Одобрить
+          </button>
+
+          <button class="danger"
+            data-review="rejected" data-id="${esc(item.id)}">
+            ✕ Отклонить
+          </button>
+        ` : ''}
+      </article>
+    `).join('');
+  }
+
+  async function reviewApplication(id, newStatus) {
+    requireAdmin();
+
+    const item = applications.find(
+      app => String(app.id) === String(id)
+    );
+
+    if (!item || item.status !== 'pending') {
+      throw new Error('Заявка уже рассмотрена.');
+    }
+
+    let comment = prompt(
+      newStatus === 'rejected'
+        ? 'Укажи причину отказа:'
+        : 'Комментарий администрации (необязательно):'
+    );
+
+    if (comment === null) return;
+
+    comment = comment.trim();
+
+    if (newStatus === 'rejected' && !comment) {
+      throw new Error('Причина отказа обязательна.');
+    }
+
+    const { data, error } = await db
+      .from('lux_applications')
+      .update({
+        status: newStatus,
+        reviewed_by: adminUserId,
+        reviewed_at: new Date().toISOString(),
+        admin_comment: comment || null
+      })
+      .eq('id', id)
+      .eq('status', 'pending')
+      .eq('application_type', 'vacancy')
+      .select('id');
+
+    if (error) throw error;
+    if (!data?.length) throw new Error('Заявка не обновлена.');
+
+    await loadApplications();
+
+    message(
+      newStatus === 'approved'
+        ? 'Заявка одобрена!'
+        : 'Заявка отклонена.'
+    );
+  }
+
+  // =========================
+  // ПАСПОРТА ЖИТЕЛЕЙ
+  // =========================
+
+  async function loadResidents() {
+    const { data, error } = await db
+      .from('lux_residents')
+      .select(`
+        id,minecraft_nick,telegram,role,
+        description,avatar_url,joined_at,is_active
+      `)
+      .order('joined_at', { ascending: true });
+
+    if (error) throw error;
+
+    residents = data || [];
+    renderResidents();
+  }
+
+  function renderResidents() {
+    const list = $('residentList');
+    const search = $('residentSearch').value.trim().toLowerCase();
+
+    const items = residents.filter(item =>
+      String(item.minecraft_nick || '').toLowerCase().includes(search)
+    );
+
+    if (!items.length) {
+      list.textContent = 'Жители не найдены.';
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <article class="item">
+        <h3>${esc(item.minecraft_nick)}</h3>
+        <p>Должность: ${esc(item.role)}</p>
+        <p>Telegram: ${esc(item.telegram || 'Не указан')}</p>
+        <p>Статус: ${item.is_active ? 'Активен' : 'Неактивен'}</p>
+
+        <button class="secondary" data-passport="${esc(item.id)}">
+          ✏️ Редактировать паспорт
+        </button>
+      </article>
+    `).join('');
+  }
+
+  async function editPassport(id) {
+    requireAdmin();
+
+    const resident = residents.find(
+      item => String(item.id) === String(id)
+    );
+
+    if (!resident) throw new Error('Житель не найден.');
+
+    const nick = prompt('Minecraft-ник:', resident.minecraft_nick);
+    if (nick === null) return;
+
+    const role = prompt('Должность:', resident.role);
+    if (role === null) return;
+
+    const telegram = prompt(
+      'Telegram (необязательно):',
+      resident.telegram || ''
+    );
+    if (telegram === null) return;
+
+    const description = prompt(
+      'Информация о жителе:',
+      resident.description || ''
+    );
+    if (description === null) return;
+
+    const { error } = await db
+      .from('lux_residents')
+      .update({
+        minecraft_nick: nick.trim(),
+        role: role.trim(),
+        telegram: telegram.trim() || null,
+        description: description.trim() || null
+      })
+      .eq('id', id);
+
+    if (error) throw error;
+
+    await loadResidents();
+    message('Паспорт обновлён! 🪪');
+  }
+
+  // =========================
+  // СОБЫТИЯ ПАНЕЛИ
+  // =========================
+
+  function bindPanel() {
+    $('newsForm').addEventListener('submit', saveNews);
+
+    $('cancelEdit').addEventListener('click', resetNewsForm);
+
+    $('newsFilters').addEventListener('click', event => {
+      const button = event.target.closest('[data-filter]');
+      if (!button) return;
+
+      $('newsFilters').querySelectorAll('button').forEach(item => {
+        item.className = item === button ? 'primary' : 'secondary';
       });
+
+      renderNews(button.dataset.filter);
     });
 
     $('newsList').addEventListener('click', async event => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-
-      const edit = target.closest('[data-edit]');
-      const publish = target.closest('[data-publish]');
-      const remove = target.closest('[data-delete]');
+      const target = event.target.closest('button');
+      if (!target) return;
 
       try {
-        if (edit) {
+        if (target.dataset.edit) {
           const item = newsCache.find(
-            news => String(news.id) === edit.dataset.edit
+            news => String(news.id) === target.dataset.edit
           );
-          if (!item) throw new Error('Публикация не найдена.');
+
+          if (!item) return;
 
           editingId = item.id;
           $('newsTitle').value = item.title;
-          $('newsCategory').value = item.category || 'Новости';
           $('newsContent').value = item.content;
+          $('newsCategory').value = item.category;
           $('newsPublished').checked = item.published;
 
-          $('formTitle').textContent = 'Редактирование публикации';
+          $('formTitle').textContent = 'Редактирование новости';
           $('saveNews').textContent = 'Сохранить изменения';
           $('cancelEdit').hidden = false;
 
-          panel.scrollIntoView({ behavior: 'smooth' });
+          $('luxDashboard').scrollIntoView({ behavior: 'smooth' });
         }
 
-        if (publish) {
+        if (target.dataset.publish) {
           const item = newsCache.find(
-            news => String(news.id) === publish.dataset.publish
+            news => String(news.id) === target.dataset.publish
           );
-          if (!item) throw new Error('Публикация не найдена.');
 
-          const { error } = await client.from('lux_news')
+          if (!item) return;
+
+          const { error } = await db.from('lux_news')
             .update({ published: !item.published })
             .eq('id', item.id);
 
@@ -435,17 +644,17 @@
           message('Статус публикации изменён.');
         }
 
-        if (remove) {
+        if (target.dataset.delete) {
+          requireAdmin();
+
           if (admin.role !== 'owner') {
-            throw new Error('Недостаточно прав.');
+            throw new Error('Удалять новости может только владелец.');
           }
 
-          if (!confirm('Удалить публикацию без возможности восстановления?')) {
-            return;
-          }
+          if (!confirm('Удалить публикацию?')) return;
 
-          const { error } = await client.from('lux_news')
-            .delete().eq('id', remove.dataset.delete);
+          const { error } = await db.from('lux_news')
+            .delete().eq('id', target.dataset.delete);
 
           if (error) throw error;
 
@@ -453,222 +662,100 @@
           message('Публикация удалена.');
         }
       } catch (error) {
-        message('Ошибка: ' + error.message, true);
+        message(error.message, true);
       }
     });
 
-    // ЗАЯВКИ
-
-    async function loadVacancies() {
-      const list = $('vacancyList');
-      list.textContent = 'Загружаем заявки...';
-
-      const { data, error } = await client
-        .from('lux_applications')
-        .select(`
-          id, minecraft_nickname, telegram, message,
-          status, created_at, application_type, position,
-          admin_comment, reviewed_by, reviewed_at
-        `)
-        .eq('application_type', 'vacancy')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        list.textContent = 'Ошибка: ' + error.message;
-        return;
-      }
-
-      vacancyCache = data || [];
-      renderVacancies();
-    }
-
-    function renderVacancies() {
-      const list = $('vacancyList');
-      const items = vacancyFilter === 'all'
-        ? vacancyCache
-        : vacancyCache.filter(item => item.status === vacancyFilter);
-
-      $('vacancyCount').textContent =
-        `Всего заявок: ${vacancyCache.length} · Показано: ${items.length}`;
-
-      if (!items.length) {
-        list.textContent = 'В этой категории заявок пока нет.';
-        return;
-      }
-
-      list.innerHTML = items.map(item => {
-        const pending = item.status === 'pending';
-
-        return `
-          <article class="application">
-            <div class="toolbar">
-              <span class="badge">
-                ${esc(VACANCY_STATUSES[item.status] || item.status)}
-              </span>
-              <span class="muted">${esc(date(item.created_at))}</span>
-            </div>
-
-            <h3>👤 ${esc(item.minecraft_nickname)}</h3>
-
-            <p><strong>Должность:</strong>
-              ${esc(item.position || 'Не указана')}</p>
-
-            <p><strong>Telegram:</strong>
-              ${esc(item.telegram || 'Не указан')}</p>
-
-            <p><strong>Сообщение:</strong><br>
-              ${esc(item.message || 'Без сообщения')}</p>
-
-            ${!pending ? `
-              <div class="muted">
-                <p>Дата рассмотрения: ${esc(date(item.reviewed_at))}</p>
-                <p>Комментарий: ${esc(item.admin_comment || 'Не указан')}</p>
-              </div>
-            ` : ''}
-
-            ${pending ? `
-              <div class="toolbar">
-                <button class="success" data-approve="${esc(item.id)}">
-                  ✓ Одобрить
-                </button>
-                <button class="danger" data-reject="${esc(item.id)}">
-                  ✕ Отклонить
-                </button>
-              </div>
-            ` : ''}
-          </article>
-        `;
-      }).join('');
-    }
-
-    async function reviewVacancy(id, newStatus) {
-      if (vacancyBusy) return;
-
-      const application = vacancyCache.find(
-        item => String(item.id) === String(id)
-      );
-
-      if (!application || application.status !== 'pending') {
-        throw new Error('Заявка уже обработана или не найдена.');
-      }
-
-      let comment = '';
-
-      if (newStatus === 'rejected') {
-        comment = prompt('Укажи причину отклонения:');
-        if (comment === null) return;
-        comment = comment.trim();
-
-        if (!comment) {
-          throw new Error('Причина отклонения обязательна.');
-        }
-      } else {
-        comment = prompt('Комментарий администрации (необязательно):');
-        if (comment === null) return;
-        comment = comment.trim();
-      }
-
-      vacancyBusy = true;
-      renderVacancies();
-
-      try {
-        const { data, error } = await client
-          .from('lux_applications')
-          .update({
-            status: newStatus,
-            reviewed_by: adminUserId,
-            reviewed_at: new Date().toISOString(),
-            admin_comment: comment || null
-          })
-          .eq('id', id)
-          .eq('application_type', 'vacancy')
-          .eq('status', 'pending')
-          .select('id');
-
-        if (error) throw error;
-
-        if (!data?.length) {
-          throw new Error('Заявка не обновлена. Проверь права Supabase.');
-        }
-
-        message(newStatus === 'approved'
-          ? 'Заявка одобрена! ✓'
-          : 'Заявка отклонена. ✕');
-
-        await loadVacancies();
-
-      } finally {
-        vacancyBusy = false;
-        renderVacancies();
-      }
-    }
-
-    $('vacancyList').addEventListener('click', async event => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-
-      const approve = target.closest('[data-approve]');
-      const reject = target.closest('[data-reject]');
-
-      try {
-        if (approve) {
-          await reviewVacancy(approve.dataset.approve, 'approved');
-        }
-
-        if (reject) {
-          await reviewVacancy(reject.dataset.reject, 'rejected');
-        }
-      } catch (error) {
-        message('Ошибка модерации: ' + error.message, true);
-      }
-    });
-
-    $('vacancyFilters').addEventListener('click', event => {
-      const button = event.target.closest('[data-vacancy-filter]');
+    $('applicationList').addEventListener('click', async event => {
+      const button = event.target.closest('[data-review]');
       if (!button) return;
 
-      vacancyFilter = button.dataset.vacancyFilter;
+      button.disabled = true;
 
-      $('vacancyFilters').querySelectorAll('button').forEach(item => {
+      try {
+        await reviewApplication(
+          button.dataset.id,
+          button.dataset.review
+        );
+      } catch (error) {
+        message(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    $('applicationFilters').addEventListener('click', event => {
+      const button = event.target.closest('[data-status]');
+      if (!button) return;
+
+      $('applicationFilters').querySelectorAll('button').forEach(item => {
         item.className = item === button ? 'primary' : 'secondary';
       });
 
-      renderVacancies();
+      renderApplications(button.dataset.status);
     });
 
-    $('refreshVacancies').addEventListener('click', async () => {
-      await loadVacancies();
-      message('Заявки обновлены.');
+    $('refreshApplications').addEventListener('click', async () => {
+      try {
+        await loadApplications();
+        message('Заявки обновлены.');
+      } catch (error) {
+        message(error.message, true);
+      }
+    });
+
+    $('residentSearch').addEventListener('input', renderResidents);
+
+    $('residentList').addEventListener('click', async event => {
+      const button = event.target.closest('[data-passport]');
+      if (!button) return;
+
+      try {
+        await editPassport(button.dataset.passport);
+      } catch (error) {
+        message(error.message, true);
+      }
     });
 
     $('luxLogout').addEventListener('click', async () => {
-      const { error } = await client.auth.signOut();
+      const { error } = await db.auth.signOut();
 
       if (error) {
-        message('Ошибка выхода: ' + error.message, true);
+        message(error.message, true);
         return;
       }
 
-      panel.remove();
+      $('luxDashboard')?.remove();
       admin = null;
       adminUserId = null;
       message('Вы вышли из системы.');
     });
-
-    loadNews();
-    loadVacancies();
   }
 
-  // ПРОВЕРКА АДМИНИСТРАТОРА
+  async function loadAll() {
+    try {
+      await Promise.all([
+        loadNews(),
+        loadApplications(),
+        loadResidents()
+      ]);
+
+      message('Данные LUX загружены. ✦');
+    } catch (error) {
+      message('Ошибка загрузки: ' + error.message, true);
+    }
+  }
+
+  // =========================
+  // АВТОРИЗАЦИЯ
+  // =========================
 
   async function authorize(user) {
-    if (!user) {
-      admin = null;
-      adminUserId = null;
-      return;
+    if (!user || !db) {
+      throw new Error('Пользователь не авторизован.');
     }
 
-    const { data, error } = await client
+    const { data, error } = await db
       .from('lux_admins')
       .select('username,role')
       .eq('user_id', user.id)
@@ -677,32 +764,31 @@
     if (error) throw error;
 
     if (!data || !['owner', 'editor'].includes(data.role)) {
-      await client.auth.signOut();
-      throw new Error('Нет доступа к панели LUX ADMIN.');
+      await db.auth.signOut();
+      throw new Error('Нет доступа к LUX ADMIN.');
     }
 
     admin = data;
     adminUserId = user.id;
+
     createPanel();
   }
-
-  // ВХОД
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
 
-    if (!client) {
+    if (!db) {
       message('Проверь настройки Supabase.', true);
       return;
     }
 
-    const button = form.querySelector('button[type="submit"]');
+    const button = form.querySelector('[type="submit"]');
     if (button) button.disabled = true;
 
     message('Выполняется вход...');
 
     try {
-      const { data, error } = await client.auth.signInWithPassword({
+      const { data, error } = await db.auth.signInWithPassword({
         email: $('email').value.trim(),
         password: $('password').value
       });
@@ -719,16 +805,14 @@
     }
   });
 
-  // ВОССТАНОВЛЕНИЕ СЕССИИ
-
   async function initialize() {
-    if (!client) {
+    if (!db) {
       message('Supabase не настроен.', true);
       return;
     }
 
     try {
-      const { data, error } = await client.auth.getSession();
+      const { data, error } = await db.auth.getSession();
       if (error) throw error;
 
       if (data.session?.user) {
@@ -736,7 +820,7 @@
         message('Сессия восстановлена.');
       }
 
-      client.auth.onAuthStateChange(event => {
+      db.auth.onAuthStateChange(event => {
         if (event === 'SIGNED_OUT') {
           admin = null;
           adminUserId = null;
@@ -745,7 +829,7 @@
       });
 
     } catch (error) {
-      message('Ошибка восстановления сессии: ' + error.message, true);
+      message('Ошибка: ' + error.message, true);
     }
   }
 
