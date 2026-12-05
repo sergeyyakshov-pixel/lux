@@ -1,13 +1,653 @@
-const $=id=>document.getElementById(id);const STORE='lux_ai_chats_v2';let chats=[];try{chats=JSON.parse(localStorage.getItem(STORE)||'[]')}catch{}let activeId=null;
-function persist(){try{localStorage.setItem(STORE,JSON.stringify(chats))}catch{}}
-function createChat(){const c={id:Date.now().toString()+Math.random().toString(16).slice(2),title:'Новый чат',messages:[]};chats.unshift(c);activeId=c.id;persist();draw()}
-function current(){return chats.find(c=>c.id===activeId)}
-function draw(){const box=$('messages');box.innerHTML='';const c=current();if(!c){box.textContent='Нажми «Новый чат», чтобы начать.';return}for(const m of c.messages){const el=document.createElement('div');el.className='msg '+(m.role==='user'?'user':'');el.textContent=m.text;box.append(el)}box.scrollTop=box.scrollHeight}
-function open(){ $('chat').classList.add('open');if(!activeId){if(chats.length)activeId=chats[0].id;else createChat()}draw()}
-function reply(q){const s=q.toLowerCase();if(/привет|здравств|хай|добрый/.test(s))return'Привет! 👋 Я LUX AI — дружелюбный помощник. Спрашивай о городе LUX или Minecraft.';if(/кто основател|основател|администрац/.test(s))return'Основатели и главные администраторы LUX: GienaSergo01 и XXOmegaRavenXX.';if(/истори|когда появился|когда основан|появилс/.test(s))return'Идея создать LUX появилась весной 2026 года по предложению GienaSergo01. Название ассоциируется с роскошью, светом и современным городом.';if(/правил|грифер|вороват|ломать/.test(s))return'В городе запрещено гриферить, воровать чужие ресурсы и ломать городские постройки и инфраструктуру. За нарушение предусмотрено предупреждение.';if(/телеграм|telegram|связаться/.test(s))return'Официальное Telegram-сообщество LUX: https://t.me/SkyLUX110';if(/рын|ресторан|вкусно/.test(s))return'В LUX есть небольшой рынок с разными категориями товаров, а также ресторан быстрого питания «Вкусно — и точка». Цены и ассортимент пока не указаны.';if(/транспорт|автобус|машин|мотоцикл/.test(s))return'В городе предусмотрены легковые автомобили, грузовики, автобусы и мотоциклы.';if(/minecraft|майнкрафт|выжив|строительств|крафт|команд/.test(s))return'Помогу с Minecraft! Напиши, что именно нужно: строительство, выживание, команды или игровые механики. Для особенностей сервера AnMine PE лучше сверяться с его правилами.';return'Пока я работаю в демонстрационном SMART MODE и отвечаю по встроенной базе знаний. У меня ещё нет полноценной нейросети и доступа к интернету. Если вопрос касается неизвестных фактов о LUX, уточни его у администрации города.'}
-function send(text){const input=$('chatInput');const q=(text??input.value).trim();if(!q)return;if(!activeId)createChat();const c=current();c.messages.push({role:'user',text:q},{role:'assistant',text:reply(q)});if(c.title==='Новый чат')c.title=q.slice(0,38);input.value='';persist();draw()}
-$('chatForm').addEventListener('submit',e=>{e.preventDefault();send()});$('openChat').onclick=open;$('chatFab').onclick=open;$('closeChat').onclick=()=>$('chat').classList.remove('open');$('newChat').onclick=createChat;$('historyBtn').onclick=()=>$('history').classList.toggle('hidden');$('clearChat').onclick=()=>{if(!current())return;if(confirm('Удалить сообщения текущего чата?')){current().messages=[];persist();draw()}};
-function historyDraw(){const h=$('history');h.innerHTML='';chats.forEach(c=>{const row=document.createElement('div');row.style.display='flex';const b=document.createElement('button');b.textContent=c.title;b.style.flex='1';b.onclick=()=>{activeId=c.id;draw();h.classList.add('hidden')};const r=document.createElement('button');r.textContent='⋯';r.title='Действия';r.onclick=()=>{const a=prompt('Введи новое название чата или оставь пустым для удаления:',c.title);if(a===null)return;if(a.trim()){c.title=a.trim().slice(0,50)}else if(confirm('Удалить этот чат?')){chats=chats.filter(x=>x.id!==c.id);if(activeId===c.id)activeId=chats[0]?.id||null}persist();historyDraw();draw()};row.append(b,r);h.append(row)})}
-$('historyBtn').addEventListener('click',historyDraw);
-$('joinForm').addEventListener('submit',e=>{e.preventDefault();$('joinResult').textContent='Форма проверена. Автоматическая отправка заявок пока не подключена. Напиши администрации через https://t.me/SkyLUX110';});
-$('menuBtn').onclick=()=>$('nav').classList.toggle('show');document.querySelectorAll('#nav a').forEach(a=>a.onclick=()=>$('nav').classList.remove('show'));
+
+(() => {
+  'use strict';
+
+  // =========================================================
+  // LUX — APP.JS
+  // =========================================================
+
+  const $ = (id) => document.getElementById(id);
+
+  const FOUNDERS = ['gienasergo01', 'xxomegaravenxx'];
+  const RESIDENTS_TABLE = 'lux_residents';
+  const APPLICATIONS_TABLE = 'lux_applications';
+
+  // ---------------------------------------------------------
+  // 1. SUPABASE
+  // ---------------------------------------------------------
+
+  function getSupabaseClient() {
+    if (window.luxSupabase) return window.luxSupabase;
+    if (window.supabaseClient) return window.supabaseClient;
+    if (window.sb) return window.sb;
+
+    const config = window.LUX_CONFIG || window.SUPABASE_CONFIG || {};
+
+    const url =
+      config.url ||
+      window.LUX_SUPABASE_URL ||
+      window.SUPABASE_URL;
+
+    const key =
+      config.key ||
+      config.anonKey ||
+      window.LUX_SUPABASE_ANON_KEY ||
+      window.SUPABASE_ANON_KEY;
+
+    if (
+      url &&
+      key &&
+      window.supabase &&
+      typeof window.supabase.createClient === 'function'
+    ) {
+      window.luxSupabase = window.supabase.createClient(url, key);
+      return window.luxSupabase;
+    }
+
+    return null;
+  }
+
+  const db = getSupabaseClient();
+
+  if (!db) {
+    console.error(
+      'LUX: Supabase не подключён. Проверь supabase-config.js.'
+    );
+  }
+
+  // ---------------------------------------------------------
+  // 2. МОБИЛЬНОЕ МЕНЮ
+  // ---------------------------------------------------------
+
+  const menuBtn = $('menuBtn');
+  const nav = $('nav');
+
+  menuBtn?.addEventListener('click', () => {
+    const opened = nav?.classList.toggle('show') || false;
+    menuBtn.setAttribute('aria-expanded', String(opened));
+  });
+
+  nav?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      nav.classList.remove('show');
+      menuBtn?.setAttribute('aria-expanded', 'false');
+    });
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!nav || !menuBtn || !nav.classList.contains('show')) return;
+    if (nav.contains(event.target) || menuBtn.contains(event.target)) return;
+    nav.classList.remove('show');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !nav || !menuBtn) return;
+    nav.classList.remove('show');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  });
+
+  // ---------------------------------------------------------
+  // 3. КАТАЛОГ ЖИТЕЛЕЙ
+  // Актуальные поля lux_residents:
+  // id, nickname, role, description, avatar_url,
+  // created_at, is_active
+  // ---------------------------------------------------------
+
+  let residents = [];
+
+  const residentsList = $('residentsList');
+  const residentsCount = $('residentsCount');
+  const residentSearch = $('residentSearch');
+  const residentRoleFilter = $('residentRoleFilter');
+
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    })[char]);
+  }
+
+  function getInitials(name) {
+    const value = String(name || '').trim();
+    return value ? value.slice(0, 1).toUpperCase() : '?';
+  }
+
+  function formatDate(value) {
+    if (!value) return 'Не указана';
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return 'Не указана';
+    }
+
+    return date.toLocaleDateString('ru-RU');
+  }
+
+  function showResidentsError(message) {
+    if (residentsList) {
+      residentsList.innerHTML = `
+        <article class="glass">
+          <p>${escapeHTML(message)}</p>
+        </article>
+      `;
+    }
+
+    if (residentsCount) residentsCount.textContent = '';
+  }
+
+  function createResidentCard(resident) {
+    const nickname = escapeHTML(resident.nickname);
+    const role = escapeHTML(resident.role || 'Житель');
+    const description = escapeHTML(
+      resident.description || 'Житель города LUX.'
+    );
+
+    const avatar = resident.avatar_url
+      ? `<img
+           src="${escapeHTML(resident.avatar_url)}"
+           alt="${nickname}"
+           class="residentAvatar"
+           loading="lazy"
+         >`
+      : `<div class="residentAvatar">${escapeHTML(
+          getInitials(resident.nickname)
+        )}</div>`;
+
+    return `
+      <article
+        class="glass residentCard"
+        data-resident-id="${escapeHTML(resident.id)}"
+      >
+        ${avatar}
+        <h3>${nickname}</h3>
+        <p>${role}</p>
+        <p>${description}</p>
+        <button
+          class="silver passportButton"
+          type="button"
+          data-passport-id="${escapeHTML(resident.id)}"
+        >
+          Открыть паспорт 🪪
+        </button>
+      </article>
+    `;
+  }
+
+  function renderResidents(list) {
+    if (!residentsList) return;
+
+    if (!list.length) {
+      residentsList.innerHTML = `
+        <article class="glass">
+          <p>Жители не найдены.</p>
+        </article>
+      `;
+    } else {
+      residentsList.innerHTML = list.map(createResidentCard).join('');
+    }
+
+    if (residentsCount) {
+      residentsCount.textContent = `Найдено жителей: ${list.length}`;
+    }
+  }
+
+  function filterResidents() {
+    const search = (residentSearch?.value || '')
+      .trim()
+      .toLowerCase();
+
+    const role = residentRoleFilter?.value || '';
+
+    const filtered = residents.filter((resident) => {
+      const nickname = String(resident.nickname || '').toLowerCase();
+      const matchesName = nickname.includes(search);
+      const matchesRole = !role || resident.role === role;
+
+      return matchesName && matchesRole;
+    });
+
+    renderResidents(filtered);
+  }
+
+  async function loadResidents() {
+    if (!db) {
+      showResidentsError('Не удалось подключиться к базе данных.');
+      return;
+    }
+
+    if (residentsList) {
+      residentsList.innerHTML = `
+        <article class="glass">
+          <p>Загружаем каталог жителей...</p>
+        </article>
+      `;
+    }
+
+    const { data, error } = await db
+      .from(RESIDENTS_TABLE)
+      .select(
+        'id,nickname,role,description,avatar_url,created_at,is_active'
+      )
+      .eq('is_active', true)
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      console.error('LUX residents:', error);
+      showResidentsError(
+        'Не удалось загрузить каталог жителей. ' + error.message
+      );
+      return;
+    }
+
+    residents = (data || []).filter((resident) => {
+      const nickname = String(resident.nickname || '').toLowerCase();
+      return !FOUNDERS.includes(nickname);
+    });
+
+    filterResidents();
+  }
+
+  residentSearch?.addEventListener('input', filterResidents);
+  residentRoleFilter?.addEventListener('change', filterResidents);
+
+  // ---------------------------------------------------------
+  // 4. ЦИФРОВОЙ ПАСПОРТ
+  // ---------------------------------------------------------
+
+  function closePassport() {
+    document.getElementById('luxPassportModal')?.remove();
+  }
+
+  function openPassport(resident) {
+    closePassport();
+
+    const modal = document.createElement('div');
+    modal.id = 'luxPassportModal';
+    modal.className = 'luxPassportModal';
+
+    const avatar = resident.avatar_url
+      ? `<img src="${escapeHTML(resident.avatar_url)}" alt="">`
+      : `<div class="residentAvatar">${escapeHTML(
+          getInitials(resident.nickname)
+        )}</div>`;
+
+    modal.innerHTML = `
+      <div class="luxPassportOverlay" data-close-passport></div>
+
+      <div class="luxPassportWindow glass" role="dialog" aria-modal="true">
+        <button
+          class="luxPassportClose"
+          type="button"
+          data-close-passport
+          aria-label="Закрыть"
+        >×</button>
+
+        <div class="luxPassportHeader">
+          ${avatar}
+          <small>ЦИФРОВОЙ ПАСПОРТ LUX</small>
+          <h2>${escapeHTML(resident.nickname)}</h2>
+          <p>${escapeHTML(resident.role || 'Житель')}</p>
+        </div>
+
+        <div class="luxPassportInfo">
+          <p>
+            <b>Описание:</b><br>
+            ${escapeHTML(resident.description || 'Не указано')}
+          </p>
+
+          <p>
+            <b>Дата регистрации:</b><br>
+            ${formatDate(resident.created_at)}
+          </p>
+
+          <p>
+            <b>Статус:</b><br>
+            Активный житель
+          </p>
+        </div>
+
+        <div class="luxPassportFooter">Luminous Urban Xperience ✦</div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+  }
+
+  residentsList?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-passport-id]');
+    if (!button) return;
+
+    const resident = residents.find(
+      (item) => String(item.id) === button.dataset.passportId
+    );
+
+    if (resident) openPassport(resident);
+  });
+
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-close-passport]')) {
+      closePassport();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closePassport();
+  });
+
+  // ---------------------------------------------------------
+  // 5. ФОРМА ВСТУПЛЕНИЯ
+  // Заявка сохраняется как pending. Профиль создаёт администратор
+  // после одобрения, поэтому публичной записи в lux_residents нет.
+  // ---------------------------------------------------------
+
+  const joinForm = $('joinForm');
+  const joinResult = $('joinResult');
+
+  function setJoinResult(text, success = false) {
+    if (!joinResult) return;
+    joinResult.textContent = text;
+    joinResult.style.color = success ? '#8ee6b2' : '#ffb2b2';
+  }
+
+  joinForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    if (!db) {
+      setJoinResult('Ошибка: база данных не подключена.');
+      return;
+    }
+
+    const nickname = joinForm.elements.nickname.value.trim();
+    const telegram = joinForm.elements.telegram.value.trim();
+    const applicationMessage = joinForm.elements.message.value.trim();
+
+    if (!nickname || nickname.length > 32) {
+      setJoinResult('Проверь Minecraft-ник: от 1 до 32 символов.');
+      return;
+    }
+
+    const button = joinForm.querySelector('button[type="submit"]');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Отправляем...';
+    }
+
+    try {
+      const { error } = await db
+        .from(APPLICATIONS_TABLE)
+        .insert({
+          minecraft_nickname: nickname,
+          telegram: telegram || null,
+          message: applicationMessage || null,
+          status: 'pending',
+          application_type: 'join'
+        });
+
+      if (error) throw error;
+
+      setJoinResult(
+        'Заявка отправлена! Она появится в админ-панели. Профиль добавят в каталог после одобрения. ✦',
+        true
+      );
+      joinForm.reset();
+    } catch (error) {
+      console.error('LUX join:', error);
+      setJoinResult('Не удалось отправить заявку: ' + (error.message || 'неизвестная ошибка'));
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = 'Отправить заявку';
+      }
+    }
+  });
+
+  // ---------------------------------------------------------
+  // 6. LUX AI — ЛОКАЛЬНЫЙ ПОМОЩНИК
+  // ---------------------------------------------------------
+
+  const chat = $('chat');
+  const chatFab = $('chatFab');
+  const openChat = $('openChat');
+  const closeChat = $('closeChat');
+  const chatForm = $('chatForm');
+  const chatInput = $('chatInput');
+  const messages = $('messages');
+  const historyBox = $('history');
+  const historyBtn = $('historyBtn');
+
+  const STORAGE_KEY = 'lux_ai_chats_v3';
+
+  let chats = [];
+  let activeChatId = null;
+
+  function loadChatStorage() {
+    try {
+      chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (!Array.isArray(chats)) chats = [];
+    } catch {
+      chats = [];
+    }
+  }
+
+  function saveChatStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+    } catch (error) {
+      console.warn('LUX AI: не удалось сохранить историю.', error);
+    }
+  }
+
+  function createChat() {
+    const item = {
+      id: String(Date.now()),
+      title: 'Новый чат',
+      messages: [],
+      createdAt: new Date().toISOString()
+    };
+
+    chats.unshift(item);
+    activeChatId = item.id;
+    saveChatStorage();
+    renderChat();
+    return item;
+  }
+
+  function getActiveChat() {
+    return chats.find((item) => item.id === activeChatId);
+  }
+
+  function addMessage(text, author = 'ai') {
+    const current = getActiveChat();
+    if (!current) return;
+
+    current.messages.push({
+      text,
+      author,
+      time: new Date().toISOString()
+    });
+
+    if (current.title === 'Новый чат' && author === 'user') {
+      current.title = text.slice(0, 35);
+    }
+
+    saveChatStorage();
+    renderChat();
+  }
+
+  function renderChat() {
+    const current = getActiveChat();
+    if (!messages) return;
+
+    if (!current || !current.messages.length) {
+      messages.innerHTML = `
+        <div class="message aiMessage">
+          Привет! Я LUX AI. Могу рассказать об истории,
+          правилах, инфраструктуре и вступлении в город.
+        </div>
+      `;
+      return;
+    }
+
+    messages.innerHTML = current.messages.map((item) => `
+      <div class="message ${item.author === 'user' ? 'userMessage' : 'aiMessage'}">
+        ${escapeHTML(item.text)}
+      </div>
+    `).join('');
+
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function openLuxChat() {
+    if (!getActiveChat()) createChat();
+    chat?.classList.add('active');
+    chatFab?.classList.add('hidden');
+    renderChat();
+    chatInput?.focus();
+  }
+
+  function closeLuxChat() {
+    chat?.classList.remove('active');
+    chatFab?.classList.remove('hidden');
+  }
+
+  function luxAnswer(question) {
+    const q = question.toLowerCase();
+
+    if (/привет|здравствуй|добрый день|доброе утро/.test(q)) {
+      return 'Привет! Рад видеть тебя в LUX. Чем могу помочь? ✦';
+    }
+
+    if (/основател|мэр|администрац/.test(q)) {
+      return 'Основатели и главные администраторы LUX — GienaSergo01 и XXOmegaRavenXX.';
+    }
+
+    if (/правил|грифер|вороват|ломать/.test(q)) {
+      return 'В LUX запрещено гриферить, воровать чужие ресурсы и ломать городские постройки или инфраструктуру. За нарушение предусмотрено предупреждение.';
+    }
+
+    if (/вступ|попасть в город|стать жител/.test(q)) {
+      return 'Чтобы вступить в LUX, заполни форму в разделе «Вступить». Заявки на вступление принимаются автоматически.';
+    }
+
+    if (/телеграм|telegram|связаться|контакт/.test(q)) {
+      return 'Официальное Telegram-сообщество LUX: https://t.me/SkyLUX110';
+    }
+
+    if (/должност|архитектор|полицейск|продавец|заместител/.test(q)) {
+      return 'В LUX предусмотрены должности заместителя мэра, архитектора, полицейского, продавца и обычного жителя. Главный архитектор пока не назначен.';
+    }
+
+    if (/рынок|магазин|торгов/.test(q)) {
+      return 'В LUX есть небольшой рынок с различными категориями товаров. Точные цены и наличие товаров лучше уточнить у администрации.';
+    }
+
+    if (/ресторан|вкусно/.test(q)) {
+      return 'В городе есть ресторан быстрого питания «Вкусно — и точка».';
+    }
+
+    if (/карта|координат/.test(q)) {
+      return 'Карта города находится в разделе «Карта». Учти, что она не является точной.';
+    }
+
+    if (/жител/.test(q)) {
+      return 'Список жителей доступен в разделе «Жители». Там можно открыть цифровой паспорт игрока.';
+    }
+
+    if (/истори|когда основан|создан/.test(q)) {
+      return 'LUX — небольшой уютный город на сервере AnMine PE. Город был основан GienaSergo01 и XXOmegaRavenXX.';
+    }
+
+    if (/minecraft|майнкрафт|построить|строительств/.test(q)) {
+      return 'Могу помочь с общими вопросами Minecraft. А по постройкам и инфраструктуре самого LUX лучше обратиться к администрации.';
+    }
+
+    return 'К сожалению, у меня пока нет точной информации по этому вопросу. 🏙️ Я не хочу вводить тебя в заблуждение. Уточни информацию у администрации LUX: https://t.me/SkyLUX110';
+  }
+
+  chatForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const text = chatInput?.value.trim();
+    if (!text) return;
+
+    if (!getActiveChat()) createChat();
+
+    addMessage(text, 'user');
+    chatInput.value = '';
+
+    window.setTimeout(() => {
+      addMessage(luxAnswer(text), 'ai');
+    }, 250);
+  });
+
+  function renderHistory() {
+    if (!historyBox) return;
+
+    historyBox.innerHTML = chats.length
+      ? chats.map((item) => `
+          <button
+            class="historyItem"
+            type="button"
+            data-chat-id="${escapeHTML(item.id)}"
+          >
+            ${escapeHTML(item.title)}
+          </button>
+        `).join('')
+      : '<p>История пока пуста.</p>';
+
+    historyBox.classList.toggle('hidden');
+  }
+
+  historyBtn?.addEventListener('click', renderHistory);
+
+  historyBox?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-chat-id]');
+    if (!button) return;
+
+    activeChatId = button.dataset.chatId;
+    historyBox.classList.add('hidden');
+    renderChat();
+  });
+
+  $('newChat')?.addEventListener('click', () => {
+    createChat();
+    historyBox?.classList.add('hidden');
+  });
+
+  $('clearChat')?.addEventListener('click', () => {
+    const current = getActiveChat();
+    if (!current) return;
+
+    current.messages = [];
+    current.title = 'Новый чат';
+    saveChatStorage();
+    renderChat();
+  });
+
+  openChat?.addEventListener('click', openLuxChat);
+  chatFab?.addEventListener('click', openLuxChat);
+  closeChat?.addEventListener('click', closeLuxChat);
+
+  // ---------------------------------------------------------
+  // 7. ЗАПУСК
+  // ---------------------------------------------------------
+
+  loadChatStorage();
+
+  if (chats.length) {
+    activeChatId = chats[0].id;
+  } else {
+    createChat();
+  }
+
+  renderChat();
+  loadResidents();
+
+  console.log('LUX app.js успешно запущен.');
+})();
+
