@@ -19,25 +19,18 @@
     ? window.supabase.createClient(URL, KEY)
     : null;
 
-  const CATEGORIES = [
-    'Новости',
-    'Инфраструктура',
-    'Мини-игры'
-  ];
-
-  const APPLICATION_TYPES = ['join', 'vacancy'];
+  const CATEGORIES = ['Новости', 'Инфраструктура', 'Мини-игры'];
 
   let admin = null;
   let adminUserId = null;
   let editingId = null;
 
   let newsCache = [];
-  let applications = [];
+  let applications = {
+    join: [],
+    vacancy: []
+  };
   let residents = [];
-
-  let newsFilter = 'all';
-  let cityFilter = 'all';
-  let vacancyFilter = 'all';
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;',
@@ -71,11 +64,12 @@
     panel.innerHTML = `
       <style>
         #luxDashboard {
-          max-width: 950px;
+          max-width: 1050px;
           margin: 30px auto;
           padding: 15px;
           color: #eef4ff;
-          font-family: system-ui,sans-serif;
+          font-family: system-ui, sans-serif;
+          scroll-margin-top: 20px;
         }
 
         #luxDashboard .card {
@@ -84,6 +78,7 @@
           border-radius: 18px;
           padding: 20px;
           margin-bottom: 18px;
+          scroll-margin-top: 85px;
         }
 
         #luxDashboard input:not([type=checkbox]),
@@ -172,9 +167,41 @@
           display: none !important;
         }
 
+        #luxDashboard .lux-nav {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          position: sticky;
+          top: 8px;
+          z-index: 10;
+          padding: 10px;
+          margin-bottom: 18px;
+          border: 1px solid #b9d5ff35;
+          border-radius: 14px;
+          background: #101b30;
+        }
+
+        #luxDashboard .lux-nav button {
+          background: #203653;
+          color: white;
+          margin: 0;
+        }
+
+        #luxDashboard .lux-nav button:hover {
+          background: #345477;
+        }
+
         @media(max-width:600px) {
           #luxDashboard {
             padding: 10px;
+          }
+
+          #luxDashboard .card {
+            padding: 15px;
+          }
+
+          #luxDashboard .lux-nav button {
+            flex: 1 1 42%;
           }
         }
       </style>
@@ -185,9 +212,15 @@
         <button class="secondary" id="luxLogout">Выйти</button>
       </div>
 
-      <!-- НОВОСТИ -->
+      <nav class="lux-nav">
+        <button type="button" data-section="newsEditor">✚ Создать</button>
+        <button type="button" data-section="newsSection">📰 Новости</button>
+        <button type="button" data-section="joinSection">🏙️ Вступление</button>
+        <button type="button" data-section="vacancySection">💼 Вакансии</button>
+        <button type="button" data-section="residentSection">👥 Жители</button>
+      </nav>
 
-      <div class="card">
+      <div class="card" id="newsEditor">
         <h2 id="formTitle">Создать публикацию 📰</h2>
 
         <form id="newsForm">
@@ -210,7 +243,7 @@
             Опубликовать сразу
           </label>
 
-          <button class="primary" id="saveNews">
+          <button type="submit" class="primary" id="saveNews">
             Сохранить
           </button>
 
@@ -221,69 +254,58 @@
         </form>
       </div>
 
-      <div class="card">
+      <div class="card" id="newsSection">
         <h2>📰 Публикации</h2>
 
         <div class="toolbar" id="newsFilters">
           <button class="primary" data-filter="all">Все</button>
           <button class="secondary" data-filter="Новости">Новости</button>
-          <button class="secondary" data-filter="Инфраструктура">
-            Инфраструктура
-          </button>
-          <button class="secondary" data-filter="Мини-игры">
-            Мини-игры
-          </button>
-          <button class="secondary" data-filter="draft">
-            Черновики
-          </button>
+          <button class="secondary" data-filter="Инфраструктура">Инфраструктура</button>
+          <button class="secondary" data-filter="Мини-игры">Мини-игры</button>
+          <button class="secondary" data-filter="draft">Черновики</button>
         </div>
 
         <div id="newsList">Загрузка...</div>
       </div>
 
-      <!-- ЗАЯВКИ В ГОРОД -->
+      <div class="card" id="joinSection">
+        <h2>🏙️ Заявки на вступление</h2>
+        <p id="joinCount" class="muted"></p>
 
-      <div class="card">
-        <h2>🏙️ Заявки на вступление в город</h2>
-
-        <p id="cityApplicationCount" class="muted"></p>
-
-        <div class="toolbar" id="cityApplicationFilters">
+        <div class="toolbar" id="joinFilters">
           <button class="primary" data-status="all">Все</button>
           <button class="secondary" data-status="pending">Ожидают</button>
           <button class="secondary" data-status="approved">Одобрены</button>
           <button class="secondary" data-status="rejected">Отклонены</button>
         </div>
 
-        <div id="cityApplicationList">Загрузка...</div>
-      </div>
-
-      <!-- ЗАЯВКИ НА ВАКАНСИИ -->
-
-      <div class="card">
-        <h2>💼 Заявки на вакансии</h2>
-
-        <p id="vacancyApplicationCount" class="muted"></p>
-
-        <div class="toolbar" id="vacancyApplicationFilters">
-          <button class="primary" data-status="all">Все</button>
-          <button class="secondary" data-status="pending">Ожидают</button>
-          <button class="secondary" data-status="approved">Одобрены</button>
-          <button class="secondary" data-status="rejected">Отклонены</button>
-        </div>
-
-        <button class="secondary" id="refreshApplications">
-          🔄 Обновить заявки
+        <button class="secondary" id="refreshJoin">
+          🔄 Обновить
         </button>
 
-        <div id="vacancyApplicationList">Загрузка...</div>
+        <div id="joinList">Загрузка...</div>
       </div>
 
-      <!-- ЖИТЕЛИ -->
+      <div class="card" id="vacancySection">
+        <h2>💼 Заявки на вакансии</h2>
+        <p id="vacancyCount" class="muted"></p>
 
-      <div class="card">
+        <div class="toolbar" id="vacancyFilters">
+          <button class="primary" data-status="all">Все</button>
+          <button class="secondary" data-status="pending">Ожидают</button>
+          <button class="secondary" data-status="approved">Одобрены</button>
+          <button class="secondary" data-status="rejected">Отклонены</button>
+        </div>
+
+        <button class="secondary" id="refreshVacancy">
+          🔄 Обновить
+        </button>
+
+        <div id="vacancyList">Загрузка...</div>
+      </div>
+
+      <div class="card" id="residentSection">
         <h2>👥 Жители и паспорта</h2>
-
         <p class="muted">
           Управление цифровыми паспортами жителей LUX.
         </p>
@@ -296,10 +318,7 @@
     `;
 
     const main = document.querySelector('main');
-
-    if (!main) {
-      throw new Error('Элемент main не найден.');
-    }
+    if (!main) throw new Error('Элемент main не найден.');
 
     main.append(panel);
 
@@ -308,6 +327,27 @@
 
     bindPanel();
     loadAll();
+  }
+
+  // =========================
+  // НАВИГАЦИЯ
+  // =========================
+
+  function bindNavigation() {
+    $('luxDashboard').querySelector('.lux-nav')
+      .addEventListener('click', event => {
+        const button = event.target.closest('[data-section]');
+        if (!button) return;
+
+        const section = $(button.dataset.section);
+
+        if (section) {
+          section.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          });
+        }
+      });
   }
 
   // =========================
@@ -326,17 +366,15 @@
     renderNews();
   }
 
-  function renderNews() {
+  function renderNews(filter = 'all') {
     const list = $('newsList');
 
     let items = newsCache;
 
-    if (newsFilter === 'draft') {
+    if (filter === 'draft') {
       items = items.filter(item => !item.published);
-    } else if (newsFilter !== 'all') {
-      items = items.filter(
-        item => item.category === newsFilter
-      );
+    } else if (filter !== 'all') {
+      items = items.filter(item => item.category === filter);
     }
 
     if (!items.length) {
@@ -347,32 +385,25 @@
     list.innerHTML = items.map(item => `
       <article class="item">
         <span class="badge">${esc(item.category)}</span>
-
         <span class="muted">
           ${item.published ? 'Опубликована' : 'Черновик'}
         </span>
 
         <h3>${esc(item.title)}</h3>
         <p>${esc(item.content)}</p>
-
-        <small class="muted">
-          ${esc(date(item.created_at))}
-        </small>
+        <small class="muted">${esc(date(item.created_at))}</small>
 
         <div class="toolbar">
-          <button class="secondary"
-            data-edit="${esc(item.id)}">
+          <button class="secondary" data-edit="${esc(item.id)}">
             Изменить
           </button>
 
-          <button class="secondary"
-            data-publish="${esc(item.id)}">
+          <button class="secondary" data-publish="${esc(item.id)}">
             ${item.published ? 'Снять' : 'Опубликовать'}
           </button>
 
           ${admin.role === 'owner' ? `
-            <button class="danger"
-              data-delete="${esc(item.id)}">
+            <button class="danger" data-delete="${esc(item.id)}">
               Удалить
             </button>
           ` : ''}
@@ -383,12 +414,8 @@
 
   function resetNewsForm() {
     editingId = null;
-
     $('newsForm').reset();
-
-    $('formTitle').textContent =
-      'Создать публикацию 📰';
-
+    $('formTitle').textContent = 'Создать публикацию 📰';
     $('saveNews').textContent = 'Сохранить';
     $('cancelEdit').hidden = true;
   }
@@ -419,17 +446,13 @@
 
       const result = editingId
         ? await db.from('lux_news')
-            .update(payload)
-            .eq('id', editingId)
-        : await db.from('lux_news')
-            .insert(payload);
+            .update(payload).eq('id', editingId)
+        : await db.from('lux_news').insert(payload);
 
       if (result.error) throw result.error;
 
       resetNewsForm();
-
       await loadNews();
-
       message('Публикация сохранена! ✦');
 
     } catch (error) {
@@ -443,12 +466,11 @@
   // ЗАЯВКИ
   // =========================
 
-  async function loadApplications() {
-    const cityList = $('cityApplicationList');
-    const vacancyList = $('vacancyApplicationList');
+  async function loadApplications(type) {
+    const listId = type === 'join' ? 'joinList' : 'vacancyList';
+    const list = $(listId);
 
-    cityList.textContent = 'Загрузка заявок...';
-    vacancyList.textContent = 'Загрузка заявок...';
+    list.textContent = 'Загрузка заявок...';
 
     const { data, error } = await db
       .from('lux_applications')
@@ -462,53 +484,30 @@
         application_type,
         position,
         admin_comment,
-        reviewed_by,
         reviewed_at
       `)
-      .in('application_type', APPLICATION_TYPES)
+      .eq('application_type', type)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
 
-    applications = data || [];
-
-    renderApplications('join');
-    renderApplications('vacancy');
+    applications[type] = data || [];
+    renderApplications(type);
   }
 
-  function renderApplications(type) {
-    const isCity = type === 'join';
+  function renderApplications(type, filter = 'all') {
+    const isJoin = type === 'join';
+    const list = $(isJoin ? 'joinList' : 'vacancyList');
+    const count = $(isJoin ? 'joinCount' : 'vacancyCount');
 
-    const list = $(
-      isCity
-        ? 'cityApplicationList'
-        : 'vacancyApplicationList'
-    );
+    const source = applications[type] || [];
 
-    const count = $(
-      isCity
-        ? 'cityApplicationCount'
-        : 'vacancyApplicationCount'
-    );
-
-    const filter = isCity ? cityFilter : vacancyFilter;
-
-    let items = applications.filter(
-      item => item.application_type === type
-    );
-
-    if (filter !== 'all') {
-      items = items.filter(
-        item => item.status === filter
-      );
-    }
-
-    const total = applications.filter(
-      item => item.application_type === type
-    ).length;
+    const items = filter === 'all'
+      ? source
+      : source.filter(item => item.status === filter);
 
     count.textContent =
-      `Всего заявок: ${total} · Показано: ${items.length}`;
+      `Всего заявок: ${source.length} · Показано: ${items.length}`;
 
     if (!items.length) {
       list.textContent = 'Заявок пока нет.';
@@ -517,39 +516,21 @@
 
     list.innerHTML = items.map(item => `
       <article class="item">
-
-        <span class="badge">
-          ${esc(item.status)}
-        </span>
+        <span class="badge">${esc(item.status)}</span>
 
         <h3>${esc(item.minecraft_nickname)}</h3>
 
-        ${!isCity ? `
-          <p>
-            <b>Должность:</b>
-            ${esc(item.position || 'Не указана')}
-          </p>
-        ` : ''}
+        ${isJoin ? '' : `
+          <p><b>Должность:</b> ${esc(item.position || 'Не указана')}</p>
+        `}
 
-        <p>
-          <b>Telegram:</b>
-          ${esc(item.telegram || 'Не указан')}
-        </p>
-
-        <p>
-          <b>Сообщение:</b>
-          ${esc(item.message || 'Нет')}
-        </p>
-
-        <p class="muted">
-          Дата подачи: ${esc(date(item.created_at))}
-        </p>
+        <p><b>Telegram:</b> ${esc(item.telegram || 'Не указан')}</p>
+        <p><b>Сообщение:</b> ${esc(item.message || 'Нет')}</p>
+        <p class="muted">${esc(date(item.created_at))}</p>
 
         ${item.admin_comment ? `
-          <p>
-            <b>Комментарий администрации:</b>
-            ${esc(item.admin_comment)}
-          </p>
+          <p><b>Комментарий администрации:</b>
+          ${esc(item.admin_comment)}</p>
         ` : ''}
 
         ${item.reviewed_at ? `
@@ -559,27 +540,20 @@
         ` : ''}
 
         ${item.status === 'pending' ? `
-          <div class="toolbar">
-            <button class="success"
-              data-review="approved"
-              data-id="${esc(item.id)}"
-              data-type="${type}">
-              ✓ Одобрить
-            </button>
+          <button class="success"
+            data-review="approved"
+            data-type="${type}"
+            data-id="${esc(item.id)}">
+            ✓ Одобрить
+          </button>
 
-            <button class="danger"
-              data-review="rejected"
-              data-id="${esc(item.id)}"
-              data-type="${type}">
-              ✕ Отклонить
-            </button>
-          </div>
-        ` : `
-          <p class="muted">
-            Заявка уже рассмотрена.
-          </p>
-        `}
-
+          <button class="danger"
+            data-review="rejected"
+            data-type="${type}"
+            data-id="${esc(item.id)}">
+            ✕ Отклонить
+          </button>
+        ` : ''}
       </article>
     `).join('');
   }
@@ -587,17 +561,16 @@
   async function reviewApplication(id, newStatus, type) {
     requireAdmin();
 
-    if (!['approved', 'rejected'].includes(newStatus)) {
-      throw new Error('Недопустимый статус.');
-    }
-
-    if (!APPLICATION_TYPES.includes(type)) {
+    if (!['join', 'vacancy'].includes(type)) {
       throw new Error('Неизвестный тип заявки.');
     }
 
-    const item = applications.find(app =>
-      String(app.id) === String(id) &&
-      app.application_type === type
+    if (!['approved', 'rejected'].includes(newStatus)) {
+      throw new Error('Неизвестный статус.');
+    }
+
+    const item = applications[type].find(
+      app => String(app.id) === String(id)
     );
 
     if (!item || item.status !== 'pending') {
@@ -627,62 +600,49 @@
         admin_comment: comment || null
       })
       .eq('id', id)
-      .eq('application_type', type)
       .eq('status', 'pending')
+      .eq('application_type', type)
       .select('id');
 
     if (error) throw error;
-
     if (!data?.length) {
-      throw new Error(
-        'Заявка не обновлена. Возможно, её уже рассмотрел другой администратор.'
-      );
+      throw new Error('Заявка не обновлена. Проверь права доступа.');
     }
 
-    await loadApplications();
+    await loadApplications(type);
 
     message(
       newStatus === 'approved'
-        ? 'Заявка одобрена! ✦'
+        ? 'Заявка одобрена!'
         : 'Заявка отклонена.'
     );
   }
 
   // =========================
-  // ЖИТЕЛИ И ПАСПОРТА
+  // ПАСПОРТА ЖИТЕЛЕЙ
   // =========================
 
   async function loadResidents() {
     const { data, error } = await db
       .from('lux_residents')
       .select(`
-        id,
-        nickname,
-        role,
-        description,
-        avatar_url,
-        created_at,
-        is_active
+        id,nickname,role,description,
+        avatar_url,created_at,is_active
       `)
       .order('created_at', { ascending: true });
 
     if (error) throw error;
 
     residents = data || [];
-
     renderResidents();
   }
 
   function renderResidents() {
     const list = $('residentList');
-
-    const search = $('residentSearch')
-      .value.trim().toLowerCase();
+    const search = $('residentSearch').value.trim().toLowerCase();
 
     const items = residents.filter(item =>
-      String(item.nickname || '')
-        .toLowerCase()
-        .includes(search)
+      String(item.nickname || '').toLowerCase().includes(search)
     );
 
     if (!items.length) {
@@ -692,33 +652,17 @@
 
     list.innerHTML = items.map(item => `
       <article class="item">
-
         <h3>${esc(item.nickname)}</h3>
-
-        <p>
-          <b>Должность:</b>
-          ${esc(item.role || 'Не указана')}
-        </p>
-
-        <p>
-          <b>Описание:</b>
-          ${esc(item.description || 'Нет')}
-        </p>
-
-        <p>
-          <b>Статус:</b>
-          ${item.is_active ? 'Активен' : 'Неактивен'}
-        </p>
-
+        <p>Должность: ${esc(item.role || 'Не указана')}</p>
+        <p>Статус: ${item.is_active ? 'Активен' : 'Неактивен'}</p>
+        <p>${esc(item.description || '')}</p>
         <p class="muted">
           Добавлен: ${esc(date(item.created_at))}
         </p>
 
-        <button class="secondary"
-          data-passport="${esc(item.id)}">
+        <button class="secondary" data-passport="${esc(item.id)}">
           ✏️ Редактировать паспорт
         </button>
-
       </article>
     `).join('');
   }
@@ -730,29 +674,18 @@
       item => String(item.id) === String(id)
     );
 
-    if (!resident) {
-      throw new Error('Житель не найден.');
-    }
+    if (!resident) throw new Error('Житель не найден.');
 
-    const nick = prompt(
-      'Minecraft-ник:',
-      resident.nickname || ''
-    );
-
+    const nick = prompt('Minecraft-ник:', resident.nickname || '');
     if (nick === null) return;
 
-    const role = prompt(
-      'Должность:',
-      resident.role || ''
-    );
-
+    const role = prompt('Должность:', resident.role || '');
     if (role === null) return;
 
     const description = prompt(
       'Информация о жителе:',
       resident.description || ''
     );
-
     if (description === null) return;
 
     if (!nick.trim()) {
@@ -771,7 +704,6 @@
     if (error) throw error;
 
     await loadResidents();
-
     message('Паспорт обновлён! 🪪');
   }
 
@@ -779,60 +711,25 @@
   // СОБЫТИЯ ПАНЕЛИ
   // =========================
 
-  function bindFilter(containerId, type) {
-    $(containerId).addEventListener('click', event => {
-      const button = event.target.closest('[data-status]');
-
-      if (!button) return;
-
-      $(containerId)
-        .querySelectorAll('button')
-        .forEach(item => {
-          item.className =
-            item === button ? 'primary' : 'secondary';
-        });
-
-      if (type === 'join') {
-        cityFilter = button.dataset.status;
-      } else {
-        vacancyFilter = button.dataset.status;
-      }
-
-      renderApplications(type);
-    });
-  }
-
   function bindPanel() {
-    $('newsForm').addEventListener(
-      'submit',
-      saveNews
-    );
+    bindNavigation();
 
-    $('cancelEdit').addEventListener(
-      'click',
-      resetNewsForm
-    );
+    $('newsForm').addEventListener('submit', saveNews);
+    $('cancelEdit').addEventListener('click', resetNewsForm);
 
     $('newsFilters').addEventListener('click', event => {
       const button = event.target.closest('[data-filter]');
-
       if (!button) return;
 
-      newsFilter = button.dataset.filter;
+      $('newsFilters').querySelectorAll('button').forEach(item => {
+        item.className = item === button ? 'primary' : 'secondary';
+      });
 
-      $('newsFilters')
-        .querySelectorAll('button')
-        .forEach(item => {
-          item.className =
-            item === button ? 'primary' : 'secondary';
-        });
-
-      renderNews();
+      renderNews(button.dataset.filter);
     });
 
     $('newsList').addEventListener('click', async event => {
       const target = event.target.closest('button');
-
       if (!target) return;
 
       try {
@@ -844,21 +741,16 @@
           if (!item) return;
 
           editingId = item.id;
-
           $('newsTitle').value = item.title;
           $('newsContent').value = item.content;
           $('newsCategory').value = item.category;
           $('newsPublished').checked = item.published;
 
-          $('formTitle').textContent =
-            'Редактирование новости';
-
-          $('saveNews').textContent =
-            'Сохранить изменения';
-
+          $('formTitle').textContent = 'Редактирование новости';
+          $('saveNews').textContent = 'Сохранить изменения';
           $('cancelEdit').hidden = false;
 
-          $('luxDashboard').scrollIntoView({
+          $('newsEditor').scrollIntoView({
             behavior: 'smooth'
           });
         }
@@ -872,17 +764,13 @@
 
           if (!item) return;
 
-          const { error } = await db
-            .from('lux_news')
-            .update({
-              published: !item.published
-            })
+          const { error } = await db.from('lux_news')
+            .update({ published: !item.published })
             .eq('id', item.id);
 
           if (error) throw error;
 
           await loadNews();
-
           message('Статус публикации изменён.');
         }
 
@@ -890,178 +778,137 @@
           requireAdmin();
 
           if (admin.role !== 'owner') {
-            throw new Error(
-              'Удалять новости может только владелец.'
-            );
+            throw new Error('Удалять новости может только владелец.');
           }
 
           if (!confirm('Удалить публикацию?')) return;
 
-          const { error } = await db
-            .from('lux_news')
-            .delete()
-            .eq('id', target.dataset.delete);
+          const { error } = await db.from('lux_news')
+            .delete().eq('id', target.dataset.delete);
 
           if (error) throw error;
 
           await loadNews();
-
           message('Публикация удалена.');
         }
-
       } catch (error) {
         message(error.message, true);
       }
     });
 
-    // Рассмотрение обеих категорий заявок
+    function bindApplicationSection(type, listId, filtersId, refreshId) {
+      $(listId).addEventListener('click', async event => {
+        const button = event.target.closest('[data-review]');
+        if (!button) return;
 
-    async function handleApplicationClick(event) {
-      const button = event.target.closest('[data-review]');
+        button.disabled = true;
 
-      if (!button) return;
-
-      button.disabled = true;
-
-      try {
-        await reviewApplication(
-          button.dataset.id,
-          button.dataset.review,
-          button.dataset.type
-        );
-      } catch (error) {
-        message(error.message, true);
-      } finally {
-        button.disabled = false;
-      }
-    }
-
-    $('cityApplicationList').addEventListener(
-      'click',
-      handleApplicationClick
-    );
-
-    $('vacancyApplicationList').addEventListener(
-      'click',
-      handleApplicationClick
-    );
-
-    bindFilter(
-      'cityApplicationFilters',
-      'join'
-    );
-
-    bindFilter(
-      'vacancyApplicationFilters',
-      'vacancy'
-    );
-
-    $('refreshApplications').addEventListener(
-      'click',
-      async () => {
         try {
-          await loadApplications();
+          await reviewApplication(
+            button.dataset.id,
+            button.dataset.review,
+            button.dataset.type
+          );
+        } catch (error) {
+          message(error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      $(filtersId).addEventListener('click', event => {
+        const button = event.target.closest('[data-status]');
+        if (!button) return;
+
+        $(filtersId).querySelectorAll('button').forEach(item => {
+          item.className = item === button ? 'primary' : 'secondary';
+        });
+
+        renderApplications(type, button.dataset.status);
+      });
+
+      $(refreshId).addEventListener('click', async () => {
+        try {
+          await loadApplications(type);
           message('Заявки обновлены.');
         } catch (error) {
           message(error.message, true);
         }
+      });
+    }
+
+    bindApplicationSection(
+      'join',
+      'joinList',
+      'joinFilters',
+      'refreshJoin'
+    );
+
+    bindApplicationSection(
+      'vacancy',
+      'vacancyList',
+      'vacancyFilters',
+      'refreshVacancy'
+    );
+
+    $('residentSearch').addEventListener('input', renderResidents);
+
+    $('residentList').addEventListener('click', async event => {
+      const button = event.target.closest('[data-passport]');
+      if (!button) return;
+
+      try {
+        await editPassport(button.dataset.passport);
+      } catch (error) {
+        message(error.message, true);
       }
-    );
+    });
 
-    // Паспорта
+    $('luxLogout').addEventListener('click', async () => {
+      const { error } = await db.auth.signOut();
 
-    $('residentSearch').addEventListener(
-      'input',
-      renderResidents
-    );
-
-    $('residentList').addEventListener(
-      'click',
-      async event => {
-        const button = event.target.closest('[data-passport]');
-
-        if (!button) return;
-
-        try {
-          await editPassport(button.dataset.passport);
-        } catch (error) {
-          message(error.message, true);
-        }
+      if (error) {
+        message(error.message, true);
+        return;
       }
-    );
 
-    // Выход
-
-    $('luxLogout').addEventListener(
-      'click',
-      async () => {
-        const { error } = await db.auth.signOut();
-
-        if (error) {
-          message(error.message, true);
-          return;
-        }
-
-        $('luxDashboard')?.remove();
-
-        admin = null;
-        adminUserId = null;
-
-        message('Вы вышли из системы.');
-      }
-    );
+      $('luxDashboard')?.remove();
+      admin = null;
+      adminUserId = null;
+      message('Вы вышли из системы.');
+    });
   }
 
   // =========================
-  // ЗАГРУЗКА
+  // ЗАГРУЗКА ДАННЫХ
   // =========================
 
   async function loadAll() {
-    try {
-      requireAdmin();
+    const tasks = [
+      ['Новости', loadNews],
+      ['Заявки на вступление', () => loadApplications('join')],
+      ['Заявки на вакансии', () => loadApplications('vacancy')],
+      ['Каталог жителей', loadResidents]
+    ];
 
-      const results = await Promise.allSettled([
-        loadNews(),
-        loadApplications(),
-        loadResidents()
-      ]);
+    const results = await Promise.allSettled(
+      tasks.map(([, task]) => task())
+    );
 
-      const names = [
-        'Новости',
-        'Заявки',
-        'Жители'
-      ];
+    const errors = [];
 
-      const errors = [];
-
-      results.forEach((result, index) => {
-        if (result.status === 'rejected') {
-          console.error(
-            `LUX: ошибка загрузки ${names[index]}`,
-            result.reason
-          );
-
-          errors.push(
-            `${names[index]}: ${result.reason.message}`
-          );
-        }
-      });
-
-      if (errors.length) {
-        message(
-          'Часть данных не загружена: ' +
-          errors.join(' | '),
-          true
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        errors.push(
+          `${tasks[index][0]}: ${result.reason?.message || 'Ошибка'}`
         );
-      } else {
-        message('Все данные LUX загружены. ✦');
       }
+    });
 
-    } catch (error) {
-      message(
-        'Ошибка загрузки: ' + error.message,
-        true
-      );
+    if (errors.length) {
+      message('Некоторые данные не загрузились: ' + errors.join(' | '), true);
+    } else {
+      message('Все данные LUX загружены. ✦');
     }
   }
 
@@ -1084,10 +931,7 @@
 
     if (!data || !['owner', 'editor'].includes(data.role)) {
       await db.auth.signOut();
-
-      throw new Error(
-        'Нет доступа к LUX ADMIN.'
-      );
+      throw new Error('Нет доступа к LUX ADMIN.');
     }
 
     admin = data;
@@ -1095,10 +939,6 @@
 
     createPanel();
   }
-
-  // =========================
-  // ФОРМА ВХОДА
-  // =========================
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -1109,22 +949,19 @@
     }
 
     const button = form.querySelector('[type="submit"]');
-
     if (button) button.disabled = true;
 
     message('Выполняется вход...');
 
     try {
-      const { data, error } = await db.auth
-        .signInWithPassword({
-          email: $('email').value.trim(),
-          password: $('password').value
-        });
+      const { data, error } = await db.auth.signInWithPassword({
+        email: $('email').value.trim(),
+        password: $('password').value
+      });
 
       if (error) throw error;
 
       await authorize(data.user);
-
       message('Добро пожаловать в LUX ADMIN! ✦');
 
     } catch (error) {
@@ -1134,10 +971,6 @@
     }
   });
 
-  // =========================
-  // ИНИЦИАЛИЗАЦИЯ
-  // =========================
-
   async function initialize() {
     if (!db) {
       message('Supabase не настроен.', true);
@@ -1146,7 +979,6 @@
 
     try {
       const { data, error } = await db.auth.getSession();
-
       if (error) throw error;
 
       if (data.session?.user) {
@@ -1158,7 +990,6 @@
         if (event === 'SIGNED_OUT') {
           admin = null;
           adminUserId = null;
-
           $('luxDashboard')?.remove();
         }
       });
@@ -1169,5 +1000,4 @@
   }
 
   initialize();
-
 })();
