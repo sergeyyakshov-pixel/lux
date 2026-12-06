@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -139,9 +140,13 @@
         type="search"
         placeholder="Поиск по Minecraft-нику..."
         autocomplete="off"
+        style="width:100%;min-height:58px;padding:16px 20px;font-size:17px;box-sizing:border-box"
       >
 
-      <select id="residentRoleFilter">
+      <select
+        id="residentRoleFilter"
+        style="width:100%;min-height:58px;padding:16px 20px;font-size:17px;box-sizing:border-box"
+      >
         <option value="">Все должности</option>
         <option value="Зам.мэра">Зам.мэра</option>
         <option value="Архитектор">Архитектор</option>
@@ -207,12 +212,17 @@
 
     <label>
       Желаемая должность
-      <select name="position" required>
+      <select
+        name="position"
+        required
+        style="width:100%;min-height:60px;padding:17px 20px;font-size:17px;box-sizing:border-box"
+      >
         <option value="" selected disabled>Выбери должность</option>
         <option value="Архитектор">Архитектор</option>
         <option value="Полицейский">Полицейский</option>
         <option value="Продавец">Продавец</option>
-        <option value="Помощник администрации">Помощник администрации</option>
+        <option value="Стажёр">Стажёр</option>
+        <option value="Администратор">Администратор</option>
         <option value="Другая">Другая</option>
       </select>
     </label>
@@ -272,7 +282,7 @@
 
   <form id="chatForm" class="chatForm">
     <input id="chatInput" maxlength="1000" placeholder="Напиши сообщение..." autocomplete="off" required>
-    <button aria-label="Отправить">➤</button>
+    <button type="submit" aria-label="Отправить">➤</button>
   </form>
 
   <div class="chatFoot">Локальная версия · встроенная база знаний</div>
