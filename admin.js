@@ -1,4 +1,3 @@
-
 (() => {
   'use strict';
 
@@ -53,6 +52,54 @@
     if (!admin || !adminUserId || !db) {
       throw new Error('Нет доступа администратора.');
     }
+  }
+
+  function createAdminSnow() {
+    if (document.getElementById('luxAdminSnow') ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.id = 'luxAdminSnow';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let w = 0, h = 0, frame = 0, flakes = [];
+    function resize() {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      flakes = Array.from({ length: Math.min(90, Math.max(30, Math.round(w / 14))) }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        r: 1 + Math.random() * 2.2, v: .5 + Math.random() * 1.3,
+        dx: -.35 + Math.random() * .7, a: .35 + Math.random() * .55
+      }));
+    }
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      flakes.forEach(f => {
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(235,247,255,${f.a})`;
+        ctx.shadowColor = 'rgba(170,220,255,.7)';
+        ctx.shadowBlur = 5;
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        f.y += f.v;
+        f.x += f.dx + Math.sin(f.y / 50) * .2;
+        if (f.y > h + 5) { f.y = -8; f.x = Math.random() * w; }
+      });
+      ctx.shadowBlur = 0;
+      frame = requestAnimationFrame(draw);
+    }
+    function stop() { if (frame) cancelAnimationFrame(frame); frame = 0; }
+    function start() { if (!frame && !document.hidden) frame = requestAnimationFrame(draw); }
+    resize(); start();
+    window.addEventListener('resize', resize, { passive: true });
+    document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
   }
 
   function createPanel() {
@@ -188,6 +235,24 @@
           background: #345477;
         }
 
+        #luxDashboard .winter-banner {
+          border: 1px solid rgba(180,220,255,.25);
+          background: linear-gradient(120deg,rgba(44,78,115,.55),rgba(99,47,65,.35));
+          color: #e4f3ff;
+          border-radius: 14px;
+          padding: 12px 16px;
+          margin: 12px 0 18px;
+          text-align: center;
+        }
+        #luxAdminSnow {
+          position: fixed; inset: 0; width: 100%; height: 100%;
+          z-index: 900; pointer-events: none;
+        }
+        #luxDashboard .item { border-color: rgba(180,220,255,.22); }
+        #luxDashboard .primary {
+          background: linear-gradient(130deg,#f5f8ff,#b8d7f2);
+        }
+
         @media(max-width:600px) {
           #luxDashboard {
             padding: 10px;
@@ -204,7 +269,8 @@
       </style>
 
       <div class="card">
-        <h1>✦ LUX ADMIN</h1>
+        <h1>✦ LUX ADMIN ❄</h1>
+        <div class="winter-banner">🎄 Зимняя смена LUX · Снежный сезон 2026/2027 · ❄</div>
         <p id="luxAdminName"></p>
         <button class="secondary" id="luxLogout">Выйти</button>
       </div>
@@ -215,6 +281,7 @@
         <button type="button" data-section="joinSection">🏙️ Вступление</button>
         <button type="button" data-section="vacancySection">💼 Вакансии</button>
         <button type="button" data-section="residentSection">👥 Жители</button>
+        <button type="button" data-section="archiveSection">📦 Архив</button>
       </nav>
 
       <div class="card" id="newsEditor">
@@ -301,12 +368,32 @@
         <div id="vacancyList">Загрузка...</div>
       </div>
 
+      <div class="card" id="archiveSection">
+        <h2>📦 Архив заявок</h2>
+        <p id="archiveCount" class="muted">Здесь хранятся отправленные в архив заявки.</p>
+        <div id="archiveList">Загрузка...</div>
+      </div>
+
       <div class="card" id="residentSection">
         <h2>👥 Жители и паспорта</h2>
         <p class="muted">
           Управление цифровыми паспортами жителей LUX.
         </p>
 
+        <form id="residentCreateForm">
+          <h3>❄ Создать паспорт вручную</h3>
+          <label>Minecraft-ник</label>
+          <input id="newResidentNickname" maxlength="32" required placeholder="Например, Player123">
+          <label>Должность</label>
+          <input id="newResidentRole" maxlength="80" value="Житель" required>
+          <label>Описание</label>
+          <textarea id="newResidentDescription" rows="3" maxlength="1500" placeholder="Информация о жителе"></textarea>
+          <label>Ссылка на аватар (необязательно)</label>
+          <input id="newResidentAvatar" type="url" maxlength="500" placeholder="https://...">
+          <button type="submit" class="primary" id="createResidentButton">＋ Создать паспорт</button>
+        </form>
+
+        <hr style="border-color:#b9d5ff35;margin:22px 0">
         <input id="residentSearch"
           placeholder="Поиск по Minecraft-нику">
 
@@ -318,6 +405,7 @@
     if (!main) throw new Error('Элемент main не найден.');
 
     main.append(panel);
+    createAdminSnow();
 
     $('luxAdminName').textContent =
       `${admin.username} · ${admin.role}`;
@@ -490,6 +578,7 @@
 
     applications[type] = data || [];
     renderApplications(type);
+    renderArchive();
   }
 
   function renderApplications(type, filter = 'all') {
@@ -500,7 +589,7 @@
     const source = applications[type] || [];
 
     const items = filter === 'all'
-      ? source
+      ? source.filter(item => item.status !== 'archived')
       : source.filter(item => item.status === filter);
 
     count.textContent =
@@ -536,6 +625,12 @@
           </p>
         ` : ''}
 
+        <button class="secondary"
+          data-archive="${esc(item.id)}"
+          data-type="${type}">
+          📦 В архив
+        </button>
+
         ${item.status === 'pending' ? `
           <button class="success"
             data-review="approved"
@@ -561,6 +656,88 @@
         ` : ''}
       </article>
     `).join('');
+  }
+
+  function renderArchive() {
+    const list = $('archiveList');
+    if (!list) return;
+    const items = [
+      ...(applications.join || []),
+      ...(applications.vacancy || [])
+    ].filter(item => item.status === 'archived');
+
+    $('archiveCount').textContent = `В архиве: ${items.length}`;
+
+    if (!items.length) {
+      list.textContent = 'Архив пока пуст.';
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <article class="item">
+        <span class="badge">${item.application_type === 'join' ? 'Вступление' : 'Вакансия'}</span>
+        <h3>${esc(item.minecraft_nickname)}</h3>
+        ${item.application_type === 'vacancy' ? `<p><b>Должность:</b> ${esc(item.position || 'Не указана')}</p>` : ''}
+        <p><b>Telegram:</b> ${esc(item.telegram || 'Не указан')}</p>
+        <p><b>Сообщение:</b> ${esc(item.message || 'Нет')}</p>
+        <p class="muted">${esc(date(item.created_at))}</p>
+        <button class="success" data-restore="${esc(item.id)}" data-type="${esc(item.application_type)}">↩ Вернуть в заявки</button>
+      </article>
+    `).join('');
+  }
+
+  async function setApplicationArchived(id, type, archived) {
+    requireAdmin();
+    const { data, error } = await db
+      .from('lux_applications')
+      .update({ status: archived ? 'archived' : 'pending' })
+      .eq('id', id)
+      .eq('application_type', type)
+      .select('id');
+
+    if (error) throw error;
+    if (!data?.length) throw new Error('Не удалось изменить заявку. Проверь права доступа и ограничение статусов в Supabase.');
+    await loadApplications(type);
+    renderArchive();
+    message(archived ? 'Заявка отправлена в архив.' : 'Заявка возвращена в ожидающие.');
+  }
+
+  async function createResident(event) {
+    event.preventDefault();
+    requireAdmin();
+    const button = $('createResidentButton');
+    button.disabled = true;
+
+    try {
+      const nickname = $('newResidentNickname').value.trim();
+      const role = $('newResidentRole').value.trim();
+      const description = $('newResidentDescription').value.trim();
+      const avatar = $('newResidentAvatar').value.trim();
+
+      if (!nickname || !role) throw new Error('Заполни ник и должность.');
+      if (residents.some(item => String(item.nickname).toLowerCase() === nickname.toLowerCase())) {
+        throw new Error('Паспорт с таким ником уже существует.');
+      }
+
+      const payload = {
+        nickname,
+        role,
+        description: description || null,
+        avatar_url: avatar || null,
+        is_active: true
+      };
+      const { error } = await db.from('lux_residents').insert(payload);
+      if (error) throw error;
+
+      $('residentCreateForm').reset();
+      $('newResidentRole').value = 'Житель';
+      await loadResidents();
+      message('Паспорт создан! 🪪❄');
+    } catch (error) {
+      message(error.message, true);
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function reviewApplication(id, newStatus, type) {
@@ -636,6 +813,12 @@
 
     const nickname = String(application.minecraft_nickname || '').trim();
     if (!nickname) throw new Error('В заявке нет Minecraft-ника.');
+
+    const privilegedAccounts = ['gienasergo01', 'xxomegaravenxx'];
+    if (privilegedAccounts.includes(nickname.toLowerCase())) {
+      message('Заявка администрации одобрена. Профиль администрации не добавляется в публичный каталог.');
+      return;
+    }
 
     const exists = residents.some(
       resident => String(resident.nickname || '').toLowerCase() === nickname.toLowerCase()
@@ -840,6 +1023,19 @@
 
     function bindApplicationSection(type, listId, filtersId, refreshId) {
       $(listId).addEventListener('click', async event => {
+        const archiveButton = event.target.closest('[data-archive]');
+        if (archiveButton) {
+          archiveButton.disabled = true;
+          try {
+            await setApplicationArchived(archiveButton.dataset.archive, archiveButton.dataset.type, true);
+          } catch (error) {
+            message(error.message, true);
+          } finally {
+            archiveButton.disabled = false;
+          }
+          return;
+        }
+
         const addButton = event.target.closest('[data-add-resident]');
         if (addButton) {
           addButton.disabled = true;
@@ -916,6 +1112,20 @@
     );
 
     $('residentSearch').addEventListener('input', renderResidents);
+    $('residentCreateForm').addEventListener('submit', createResident);
+
+    $('archiveList').addEventListener('click', async event => {
+      const button = event.target.closest('[data-restore]');
+      if (!button) return;
+      button.disabled = true;
+      try {
+        await setApplicationArchived(button.dataset.restore, button.dataset.type, false);
+      } catch (error) {
+        message(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
 
     $('residentList').addEventListener('click', async event => {
       const button = event.target.closest('[data-passport]');
@@ -1036,6 +1246,8 @@
   });
 
   async function initialize() {
+    createAdminSnow();
+
     if (!db) {
       message('Supabase не настроен.', true);
       return;
