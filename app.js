@@ -1,3 +1,4 @@
+```javascript
 (() => {
   'use strict';
 
@@ -74,160 +75,133 @@
 
     const style = document.createElement('style');
     style.id = 'luxWinterStyles';
-
     style.textContent = `
-      /* Новогодние декоративные элементы */
-
-      .lux-snow {
+      #luxSnow {
         position: fixed;
-        top: -15px;
-        left: 0;
+        inset: 0;
         width: 100%;
         height: 100%;
         pointer-events: none;
-        z-index: 9998;
+        z-index: 900;
         overflow: hidden;
       }
-
-      .lux-snowflake {
-        position: absolute;
-        top: -20px;
-        color: #ffffff;
-        opacity: .8;
-        text-shadow: 0 0 8px #bdeaff;
-        animation: luxSnowFall linear infinite;
-        user-select: none;
-      }
-
-      @keyframes luxSnowFall {
-        0% {
-          transform: translate3d(0, -20px, 0) rotate(0deg);
-        }
-
-        100% {
-          transform: translate3d(45px, 110vh, 0) rotate(360deg);
-        }
-      }
-
       .lux-winter-decor {
         text-align: center;
         color: #d7edff;
         font-size: 13px;
         letter-spacing: 2px;
-        opacity: .85;
+        opacity: .9;
         margin: 12px 0;
+        pointer-events: none;
       }
-
       .lux-winter-label {
         display: inline-block;
         padding: 6px 12px;
-        border: 1px solid rgba(180, 220, 255, .25);
+        border: 1px solid rgba(180,220,255,.25);
         border-radius: 20px;
-        background: rgba(130, 180, 255, .08);
+        background: rgba(130,180,255,.08);
         color: #d8edff;
         font-size: 12px;
         margin-bottom: 12px;
       }
-
-      .top,
-      footer {
-        position: relative;
-      }
-
+      .top, footer { position: relative; }
       .logo span {
         color: #a9dcff;
         text-shadow: 0 0 12px #80caff;
       }
-
-      .glass {
-        border-color: rgba(180, 220, 255, .17);
-      }
-
+      .glass { border-color: rgba(180,220,255,.17); }
       .silver {
-        transition:
-          transform .2s ease,
-          box-shadow .2s ease;
+        transition: transform .2s ease, box-shadow .2s ease;
       }
-
       .silver:hover {
         transform: translateY(-2px);
-        box-shadow: 0 5px 20px rgba(110, 190, 255, .15);
+        box-shadow: 0 5px 20px rgba(110,190,255,.15);
       }
-
-      .lux-winter-decoration {
-        color: #c9e8ff;
-        text-align: center;
-        font-size: 20px;
-        margin: 10px 0;
-        letter-spacing: 5px;
-        pointer-events: none;
-      }
-
-      @media (max-width: 600px) {
-        .lux-snowflake {
-          opacity: .65;
-        }
-      }
-
       @media (prefers-reduced-motion: reduce) {
-        .lux-snowflake {
-          animation: none;
-        }
-
-        .silver {
-          transition: none;
-        }
+        .silver { transition: none; }
       }
     `;
-
     document.head.appendChild(style);
   }
 
   function createSnow() {
     if ($('luxSnow')) return;
 
-    const snow = document.createElement('div');
-    snow.id = 'luxSnow';
-    snow.className = 'lux-snow';
-    snow.setAttribute('aria-hidden', 'true');
+    const canvas = document.createElement('canvas');
+    canvas.id = 'luxSnow';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
 
-    document.body.appendChild(snow);
-
-    const mobile = window.matchMedia(
-      '(max-width: 600px)'
-    ).matches;
-
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (reducedMotion) return;
-
-    const amount = mobile ? 22 : 45;
-
-    for (let i = 0; i < amount; i++) {
-      const flake = document.createElement('span');
-
-      flake.className = 'lux-snowflake';
-      flake.textContent = ['❄', '❅', '❆'][
-        Math.floor(Math.random() * 3)
-      ];
-
-      flake.style.left = Math.random() * 100 + '%';
-      flake.style.fontSize =
-        (8 + Math.random() * 12) + 'px';
-
-      flake.style.opacity =
-        (0.3 + Math.random() * 0.6).toFixed(2);
-
-      flake.style.animationDuration =
-        (8 + Math.random() * 15) + 's';
-
-      flake.style.animationDelay =
-        (-Math.random() * 20) + 's';
-
-      snow.appendChild(flake);
+    const ctx = canvas.getContext('2d');
+    if (!ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
     }
+
+    let width = 0;
+    let height = 0;
+    let flakes = [];
+    let animationId = 0;
+
+    const resize = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+      const amount = Math.min(95, Math.max(28, Math.round(width / 13)));
+      flakes = Array.from({ length: amount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: 1 + Math.random() * 2.4,
+        speed: .45 + Math.random() * 1.35,
+        drift: -.35 + Math.random() * .7,
+        opacity: .35 + Math.random() * .55
+      }));
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (const flake of flakes) {
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(235,247,255,${flake.opacity})`;
+        ctx.shadowColor = 'rgba(170,220,255,.7)';
+        ctx.shadowBlur = 5;
+        ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        flake.y += flake.speed;
+        flake.x += flake.drift + Math.sin(flake.y / 55) * .25;
+
+        if (flake.y > height + 5) {
+          flake.y = -8;
+          flake.x = Math.random() * width;
+        }
+        if (flake.x < -5) flake.x = width + 5;
+        if (flake.x > width + 5) flake.x = -5;
+      }
+      ctx.shadowBlur = 0;
+      animationId = requestAnimationFrame(draw);
+    };
+
+    const stop = () => {
+      if (animationId) cancelAnimationFrame(animationId);
+      animationId = 0;
+    };
+    const start = () => {
+      if (!animationId && !document.hidden) animationId = requestAnimationFrame(draw);
+    };
+
+    resize();
+    start();
+    window.addEventListener('resize', resize, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+      else start();
+    });
   }
 
   function addWinterDecorations() {
