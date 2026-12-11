@@ -1,4 +1,3 @@
-
 (() => {
   async function loadNews() {
     const containers = {
@@ -76,7 +75,10 @@
         if (grouped[category]) {
           grouped[category].push(news);
         } else {
-          console.warn('LUX: неизвестная категория публикации:', category);
+          console.warn(
+            'LUX: неизвестная категория публикации:',
+            category
+          );
         }
       });
 
@@ -115,7 +117,8 @@
         showMessage(
           container,
           'Ошибка загрузки публикаций',
-          error?.message || 'Проверьте доступ Supabase к таблице lux_news.'
+          error?.message ||
+            'Проверьте доступ Supabase к таблице lux_news.'
         );
       });
     }
