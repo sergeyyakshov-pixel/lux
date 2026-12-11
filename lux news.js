@@ -1,3 +1,4 @@
+
 (() => {
   async function loadNews() {
     const containers = {
@@ -19,7 +20,6 @@
 
     if (Object.values(containers).some(container => !container)) {
       console.error('LUX: не найдены контейнеры категорий новостей');
-
       Object.values(containers).forEach(container => {
         showMessage(container, 'Ошибка отображения');
       });
@@ -31,7 +31,6 @@
 
     if (!url || !key || !window.supabase?.createClient) {
       console.error('LUX: Supabase не настроен');
-
       Object.values(containers).forEach(container => {
         showMessage(container, 'Новости временно недоступны');
       });
@@ -43,7 +42,10 @@
     });
 
     try {
-      const db = window.supabase.createClient(url, key);
+      const db = window.luxSupabase ||
+        window.supabaseClient ||
+        window.sb ||
+        window.supabase.createClient(url, key);
 
       const { data, error } = await db
         .from('lux_news')
@@ -113,7 +115,7 @@
         showMessage(
           container,
           'Ошибка загрузки публикаций',
-          'Попробуйте обновить страницу позже.'
+          error?.message || 'Проверьте доступ Supabase к таблице lux_news.'
         );
       });
     }
@@ -125,4 +127,3 @@
     loadNews();
   }
 })();
-
