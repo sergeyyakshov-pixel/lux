@@ -1,4 +1,7 @@
+
 (() => {
+  'use strict';
+
   async function loadNews() {
     const containers = {
       'Новости': document.getElementById('newsGeneral'),
@@ -8,7 +11,6 @@
 
     const showMessage = (container, title, message = '') => {
       if (!container) return;
-
       container.innerHTML = `
         <article class="glass">
           <h3>${title}</h3>
@@ -17,11 +19,8 @@
       `;
     };
 
-    if (Object.values(containers).some(container => !container)) {
-      console.error('LUX: не найдены контейнеры категорий новостей');
-      Object.values(containers).forEach(container => {
-        showMessage(container, 'Ошибка отображения');
-      });
+    if (Object.values(containers).some(c => !c)) {
+      console.error('LUX: не найдены блоки новостей');
       return;
     }
 
@@ -29,16 +28,15 @@
     const key = window.LUX_SUPABASE_ANON_KEY;
 
     if (!url || !key || !window.supabase?.createClient) {
-      console.error('LUX: Supabase не настроен');
-      Object.values(containers).forEach(container => {
-        showMessage(container, 'Новости временно недоступны');
-      });
+      Object.values(containers).forEach(c =>
+        showMessage(c, 'Новости временно недоступны')
+      );
       return;
     }
 
-    Object.values(containers).forEach(container => {
-      showMessage(container, 'Загружаем публикации...');
-    });
+    Object.values(containers).forEach(c =>
+      showMessage(c, 'Загружаем публикации...')
+    );
 
     try {
       const db = window.luxSupabase ||
@@ -70,22 +68,19 @@
       };
 
       (data || []).forEach(news => {
-        const category = String(news.category || 'Новости').trim();
+        const category = String(
+          news.category || 'Новости'
+        ).trim();
 
         if (grouped[category]) {
           grouped[category].push(news);
-        } else {
-          console.warn(
-            'LUX: неизвестная категория публикации:',
-            category
-          );
         }
       });
 
-      Object.entries(grouped).forEach(([category, newsList]) => {
+      Object.entries(grouped).forEach(([category, items]) => {
         const container = containers[category];
 
-        if (newsList.length === 0) {
+        if (!items.length) {
           showMessage(
             container,
             'Пока нет публикаций',
@@ -94,11 +89,11 @@
           return;
         }
 
-        container.innerHTML = newsList.map(news => `
+        container.innerHTML = items.map(news => `
           <article class="glass">
             <span class="pill">${escapeHTML(category)}</span>
             <h3>${escapeHTML(news.title)}</h3>
-            <p style="white-space: pre-wrap">${escapeHTML(news.content)}</p>
+            <p style="white-space:pre-wrap">${escapeHTML(news.content)}</p>
             <small>
               ${escapeHTML(
                 news.created_at
@@ -113,14 +108,13 @@
     } catch (error) {
       console.error('LUX NEWS ERROR:', error);
 
-      Object.values(containers).forEach(container => {
+      Object.values(containers).forEach(c =>
         showMessage(
-          container,
+          c,
           'Ошибка загрузки публикаций',
-          error?.message ||
-            'Проверьте доступ Supabase к таблице lux_news.'
-        );
-      });
+          error?.message || 'Проверь доступ Supabase.'
+        )
+      );
     }
   }
 
