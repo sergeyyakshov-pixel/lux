@@ -1,3 +1,4 @@
+
 (() => {
   'use strict';
 
@@ -51,31 +52,72 @@
 
   function addAdminWinterEffect() {
     if (document.getElementById('luxAdminSnow')) return;
+
     const style = document.createElement('style');
+
     style.textContent = `
-      #luxAdminSnow{position:fixed;inset:0;pointer-events:none;z-index:900;overflow:hidden}
-      #luxAdminSnow span{position:absolute;top:-30px;color:#fff;text-shadow:0 0 8px #9bdcff;animation:luxAdminFall linear infinite;will-change:transform}
-      @keyframes luxAdminFall{to{transform:translate3d(35px,110vh,0) rotate(360deg)}}
-      #luxDashboard .card{box-shadow:0 10px 30px #02081755}
-      #luxDashboard h1:after{content:' ❄';color:#b9e4ff}
+      #luxAdminSnow {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 900;
+        overflow: hidden;
+      }
+
+      #luxAdminSnow span {
+        position: absolute;
+        top: -30px;
+        color: #fff;
+        text-shadow: 0 0 8px #9bdcff;
+        animation: luxAdminFall linear infinite;
+        will-change: transform;
+      }
+
+      @keyframes luxAdminFall {
+        to {
+          transform: translate3d(35px,110vh,0) rotate(360deg);
+        }
+      }
+
+      #luxDashboard .card {
+        box-shadow: 0 10px 30px #02081755;
+      }
+
+      #luxDashboard h1:after {
+        content: ' ❄';
+        color: #b9e4ff;
+      }
+
+      @media(prefers-reduced-motion:reduce) {
+        #luxAdminSnow {
+          display:none;
+        }
+      }
     `;
+
     document.head.appendChild(style);
-    const layer=document.createElement('div');
-    layer.id='luxAdminSnow';
-    layer.setAttribute('aria-hidden','true');
-    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-      const count=window.matchMedia('(max-width:600px)').matches?24:48;
-      for(let i=0;i<count;i++){
-        const flake=document.createElement('span');
-        flake.textContent=['❄','❅','❆'][Math.floor(Math.random()*3)];
-        flake.style.left=(Math.random()*100)+'%';
-        flake.style.fontSize=(8+Math.random()*12)+'px';
-        flake.style.opacity=(.35+Math.random()*.55).toFixed(2);
-        flake.style.animationDuration=(10+Math.random()*14)+'s';
-        flake.style.animationDelay=(-Math.random()*20)+'s';
+
+    const layer = document.createElement('div');
+    layer.id = 'luxAdminSnow';
+    layer.setAttribute('aria-hidden', 'true');
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const count = window.matchMedia('(max-width:600px)').matches ? 24 : 48;
+
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement('span');
+
+        flake.textContent = ['❄', '❅', '❆'][Math.floor(Math.random() * 3)];
+        flake.style.left = Math.random() * 100 + '%';
+        flake.style.fontSize = 8 + Math.random() * 12 + 'px';
+        flake.style.opacity = (.35 + Math.random() * .55).toFixed(2);
+        flake.style.animationDuration = 10 + Math.random() * 14 + 's';
+        flake.style.animationDelay = -Math.random() * 20 + 's';
+
         layer.appendChild(flake);
       }
     }
+
     document.body.appendChild(layer);
   }
 
@@ -84,6 +126,10 @@
       throw new Error('Нет доступа администратора.');
     }
   }
+
+  // ==========================================
+  // СОЗДАНИЕ ПАНЕЛИ
+  // ==========================================
 
   function createPanel() {
     if ($('luxDashboard')) return;
@@ -172,7 +218,11 @@
           font-size: 13px;
         }
 
-        #luxDashboard h1, #luxDashboard h2 { color: #d9edff; }
+        #luxDashboard h1,
+        #luxDashboard h2 {
+          color: #d9edff;
+        }
+
         #luxDashboard .badge {
           display: inline-block;
           padding: 5px 10px;
@@ -263,8 +313,7 @@
           </select>
 
           <label>Текст</label>
-          <textarea id="newsContent" rows="7"
-            maxlength="10000" required></textarea>
+          <textarea id="newsContent" rows="7" maxlength="10000" required></textarea>
 
           <label>
             <input id="newsPublished" type="checkbox">
@@ -275,8 +324,7 @@
             Сохранить
           </button>
 
-          <button type="button" class="secondary"
-            id="cancelEdit" hidden>
+          <button type="button" class="secondary" id="cancelEdit" hidden>
             Отмена
           </button>
         </form>
@@ -307,10 +355,7 @@
           <button class="secondary" data-status="rejected">Отклонены</button>
         </div>
 
-        <button class="secondary" id="refreshJoin">
-          🔄 Обновить
-        </button>
-
+        <button class="secondary" id="refreshJoin">🔄 Обновить</button>
         <div id="joinList">Загрузка...</div>
       </div>
 
@@ -325,10 +370,7 @@
           <button class="secondary" data-status="rejected">Отклонены</button>
         </div>
 
-        <button class="secondary" id="refreshVacancy">
-          🔄 Обновить
-        </button>
-
+        <button class="secondary" id="refreshVacancy">🔄 Обновить</button>
         <div id="vacancyList">Загрузка...</div>
       </div>
 
@@ -337,20 +379,32 @@
         <p class="muted">Управление цифровыми паспортами жителей LUX.</p>
 
         <h3>＋ Создать паспорт вручную</h3>
+
         <form id="residentCreateForm">
           <label>Minecraft-ник</label>
           <input id="newResidentNickname" maxlength="32" required placeholder="Например, Player123">
+
           <label>Должность</label>
           <select id="newResidentRole">
-            <option>Житель</option><option>Зам.мэра</option><option>Архитектор</option>
-            <option>Полицейский</option><option>Продавец</option><option>Стажёр</option>
+            <option>Житель</option>
+            <option>Зам.мэра</option>
+            <option>Архитектор</option>
+            <option>Полицейский</option>
+            <option>Продавец</option>
+            <option>Стажёр</option>
             <option>Администратор</option>
           </select>
+
           <label>Описание</label>
-          <textarea id="newResidentDescription" rows="3" maxlength="1500" placeholder="Информация для цифрового паспорта"></textarea>
-          <button class="primary" type="submit" id="createResidentButton">Создать паспорт 🪪</button>
+          <textarea id="newResidentDescription" rows="3" maxlength="1500"></textarea>
+
+          <button class="primary" type="submit" id="createResidentButton">
+            Создать паспорт 🪪
+          </button>
         </form>
+
         <hr style="border-color:#b9d5ff35;margin:20px 0">
+
         <h3>Каталог жителей</h3>
         <input id="residentSearch" type="search" autocomplete="off" placeholder="Поиск по Minecraft-нику">
         <div id="residentList">Загрузка...</div>
@@ -358,7 +412,10 @@
     `;
 
     const main = document.querySelector('main');
-    if (!main) throw new Error('Элемент main не найден.');
+
+    if (!main) {
+      throw new Error('Элемент main не найден.');
+    }
 
     main.append(panel);
 
@@ -369,9 +426,9 @@
     loadAll();
   }
 
-  // =========================
+  // ==========================================
   // НАВИГАЦИЯ
-  // =========================
+  // ==========================================
 
   function bindNavigation() {
     $('luxDashboard').querySelector('.lux-nav')
@@ -390,9 +447,9 @@
       });
   }
 
-  // =========================
+  // ==========================================
   // НОВОСТИ
-  // =========================
+  // ==========================================
 
   async function loadNews() {
     const { data, error } = await db
@@ -485,8 +542,7 @@
       }
 
       const result = editingId
-        ? await db.from('lux_news')
-            .update(payload).eq('id', editingId)
+        ? await db.from('lux_news').update(payload).eq('id', editingId)
         : await db.from('lux_news').insert(payload);
 
       if (result.error) throw result.error;
@@ -502,9 +558,9 @@
     }
   }
 
-  // =========================
+  // ==========================================
   // ЗАЯВКИ
-  // =========================
+  // ==========================================
 
   async function loadApplications(type) {
     const listId = type === 'join' ? 'joinList' : 'vacancyList';
@@ -596,8 +652,13 @@
         ` : ''}
 
         ${item.status === 'approved' &&
-          !residents.some(resident => String(resident.nickname || '').trim().toLowerCase() === String(item.minecraft_nickname || '').trim().toLowerCase()) ? `
-          <button class="secondary" data-add-resident="${esc(item.id)}" data-add-type="${type}">
+          !residents.some(resident =>
+            String(resident.nickname || '').trim().toLowerCase() ===
+            String(item.minecraft_nickname || '').trim().toLowerCase()
+          ) ? `
+          <button class="secondary"
+            data-add-resident="${esc(item.id)}"
+            data-add-type="${type}">
             ＋ Создать паспорт жителя
           </button>
         ` : ''}
@@ -652,8 +713,9 @@
       .select('id');
 
     if (error) throw error;
+
     if (!data?.length) {
-      throw new Error('Заявка не обновлена. Проверь права доступа.');
+      throw new Error('Заявка не обновлена. Возможно, она уже рассмотрена.');
     }
 
     await loadApplications(type);
@@ -676,21 +738,35 @@
       throw new Error('Сначала одобри заявку.');
     }
 
-    const nickname = String(application.minecraft_nickname || '').trim();
-    if (!nickname) throw new Error('В заявке нет Minecraft-ника.');
+    const nickname = String(
+      application.minecraft_nickname || ''
+    ).trim();
+
+    if (!nickname) {
+      throw new Error('В заявке нет Minecraft-ника.');
+    }
 
     const exists = residents.some(
-      resident => String(resident.nickname || '').toLowerCase() === nickname.toLowerCase()
+      resident =>
+        String(resident.nickname || '').toLowerCase() ===
+        nickname.toLowerCase()
     );
 
-    if (exists) throw new Error('Этот житель уже есть в каталоге.');
+    if (exists) {
+      throw new Error('Этот житель уже есть в каталоге.');
+    }
 
     const { error } = await db
       .from('lux_residents')
       .insert({
         nickname,
-        role: type === 'vacancy' ? (application.position || 'Житель') : 'Житель',
-        description: application.message || (type === 'vacancy' ? `Принят на должность: ${application.position || 'не указана'}.` : 'Житель города LUX.'),
+        role: type === 'vacancy'
+          ? (application.position || 'Житель')
+          : 'Житель',
+        description: application.message ||
+          (type === 'vacancy'
+            ? `Принят на должность: ${application.position || 'не указана'}.`
+            : 'Житель города LUX.'),
         is_active: true
       });
 
@@ -698,12 +774,13 @@
 
     await loadResidents();
     renderApplications(type);
+
     message('Цифровой паспорт создан и добавлен в каталог жителей. ✦');
   }
 
-  // =========================
+  // ==========================================
   // ПАСПОРТА ЖИТЕЛЕЙ
-  // =========================
+  // ==========================================
 
   async function loadResidents() {
     const { data, error } = await db
@@ -717,13 +794,20 @@
     if (error) throw error;
 
     residents = data || [];
+
     renderResidents();
-    if ($('joinList')) renderApplications('join');
+
+    if ($('joinList')) {
+      renderApplications('join');
+    }
   }
 
   function renderResidents() {
     const list = $('residentList');
-    const search = ($('residentSearch')?.value || '').trim().toLowerCase();
+
+    const search = (
+      $('residentSearch')?.value || ''
+    ).trim().toLowerCase();
 
     const items = residents.filter(item =>
       String(item.nickname || '').toLowerCase().includes(search)
@@ -740,9 +824,7 @@
         <p>Должность: ${esc(item.role || 'Не указана')}</p>
         <p>Статус: ${item.is_active ? 'Активен' : 'Неактивен'}</p>
         <p>${esc(item.description || '')}</p>
-        <p class="muted">
-          Добавлен: ${esc(date(item.created_at))}
-        </p>
+        <p class="muted">Добавлен: ${esc(date(item.created_at))}</p>
 
         <button class="secondary" data-passport="${esc(item.id)}">
           ✏️ Редактировать паспорт
@@ -762,12 +844,16 @@
     if (!nickname || nickname.length > 32) {
       throw new Error('Minecraft-ник должен содержать от 1 до 32 символов.');
     }
-    if (residents.some(item => String(item.nickname || '').trim().toLowerCase() === nickname.toLowerCase())) {
+
+    if (residents.some(item =>
+      String(item.nickname || '').trim().toLowerCase() === nickname.toLowerCase()
+    )) {
       throw new Error('Паспорт с таким Minecraft-ником уже существует.');
     }
 
     const button = $('createResidentButton');
     button.disabled = true;
+
     try {
       const { error } = await db.from('lux_residents').insert({
         nickname,
@@ -775,10 +861,15 @@
         description: description || 'Житель города LUX.',
         is_active: true
       });
+
       if (error) throw error;
+
       $('residentCreateForm').reset();
+
       await loadResidents();
+
       message('Паспорт создан! Он появился в каталоге жителей. 🪪');
+
     } finally {
       button.disabled = false;
     }
@@ -791,7 +882,9 @@
       item => String(item.id) === String(id)
     );
 
-    if (!resident) throw new Error('Житель не найден.');
+    if (!resident) {
+      throw new Error('Житель не найден.');
+    }
 
     const nick = prompt('Minecraft-ник:', resident.nickname || '');
     if (nick === null) return;
@@ -803,6 +896,7 @@
       'Информация о жителе:',
       resident.description || ''
     );
+
     if (description === null) return;
 
     if (!nick.trim()) {
@@ -821,12 +915,13 @@
     if (error) throw error;
 
     await loadResidents();
+
     message('Паспорт обновлён! 🪪');
   }
 
-  // =========================
+  // ==========================================
   // СОБЫТИЯ ПАНЕЛИ
-  // =========================
+  // ==========================================
 
   function bindPanel() {
     bindNavigation();
@@ -858,6 +953,7 @@
           if (!item) return;
 
           editingId = item.id;
+
           $('newsTitle').value = item.title;
           $('newsContent').value = item.content;
           $('newsCategory').value = item.category;
@@ -901,13 +997,15 @@
           if (!confirm('Удалить публикацию?')) return;
 
           const { error } = await db.from('lux_news')
-            .delete().eq('id', target.dataset.delete);
+            .delete()
+            .eq('id', target.dataset.delete);
 
           if (error) throw error;
 
           await loadNews();
           message('Публикация удалена.');
         }
+
       } catch (error) {
         message(error.message, true);
       }
@@ -916,15 +1014,21 @@
     function bindApplicationSection(type, listId, filtersId, refreshId) {
       $(listId).addEventListener('click', async event => {
         const addButton = event.target.closest('[data-add-resident]');
+
         if (addButton) {
           addButton.disabled = true;
+
           try {
-            await addResidentFromApplication(addButton.dataset.addResident, addButton.dataset.addType || type);
+            await addResidentFromApplication(
+              addButton.dataset.addResident,
+              addButton.dataset.addType || type
+            );
           } catch (error) {
             message('Не удалось добавить профиль: ' + error.message, true);
           } finally {
             addButton.disabled = false;
           }
+
           return;
         }
 
@@ -942,12 +1046,22 @@
 
           if (button.dataset.review === 'approved') {
             try {
-              await addResidentFromApplication(button.dataset.id, button.dataset.type);
+              await addResidentFromApplication(
+                button.dataset.id,
+                button.dataset.type
+              );
             } catch (profileError) {
-              message('Заявка одобрена, но паспорт не создан: ' + profileError.message + '. Его можно создать кнопкой в заявке.', true);
+              message(
+                'Заявка одобрена, но паспорт не создан: ' +
+                profileError.message +
+                '. Его можно создать кнопкой в заявке.',
+                true
+              );
+
               await loadApplications(button.dataset.type);
             }
           }
+
         } catch (error) {
           message(error.message, true);
         } finally {
@@ -991,8 +1105,11 @@
     );
 
     $('residentCreateForm').addEventListener('submit', async event => {
-      try { await createResidentManually(event); }
-      catch (error) { message('Не удалось создать паспорт: ' + error.message, true); }
+      try {
+        await createResidentManually(event);
+      } catch (error) {
+        message('Не удалось создать паспорт: ' + error.message, true);
+      }
     });
 
     $('residentSearch').addEventListener('input', renderResidents);
@@ -1017,15 +1134,17 @@
       }
 
       $('luxDashboard')?.remove();
+
       admin = null;
       adminUserId = null;
+
       message('Вы вышли из системы.');
     });
   }
 
-  // =========================
+  // ==========================================
   // ЗАГРУЗКА ДАННЫХ
-  // =========================
+  // ==========================================
 
   async function loadAll() {
     const tasks = [
@@ -1050,15 +1169,18 @@
     });
 
     if (errors.length) {
-      message('Некоторые данные не загрузились: ' + errors.join(' | '), true);
+      message(
+        'Некоторые данные не загрузились: ' + errors.join(' | '),
+        true
+      );
     } else {
       message('Все данные LUX загружены. ✦');
     }
   }
 
-  // =========================
-  // АВТОРИЗАЦИЯ
-  // =========================
+  // ==========================================
+  // ПРОВЕРКА ПРАВ АДМИНИСТРАТОРА
+  // ==========================================
 
   async function authorize(user) {
     if (!user || !db) {
@@ -1084,6 +1206,10 @@
     createPanel();
   }
 
+  // ==========================================
+  // ВХОД ПО КОДУ ЧЕРЕЗ EDGE FUNCTION
+  // ==========================================
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
 
@@ -1093,45 +1219,78 @@
     }
 
     const button = form.querySelector('[type="submit"]');
-    const codeInput = $('accessCode');
-    const accessCode = codeInput?.value.trim();
-    if (!accessCode) {
-      message('Введи код доступа.', true);
-      return;
-    }
 
     if (button) button.disabled = true;
+
     message('Проверяем код доступа...');
 
     try {
-      // Код проверяется только на сервере. Он не хранится в этом файле.
-      const { data: loginData, error: loginError } = await db.functions.invoke(
-        'lux-admin-login',
-        { body: { code: accessCode } }
-      );
-      if (loginError) throw loginError;
-      if (!loginData?.token_hash) throw new Error('Сервер не выдал токен входа.');
+      const accessCode = $('accessCode')?.value.trim();
 
-      const { data, error } = await db.auth.verifyOtp({
-        token_hash: loginData.token_hash,
+      if (!accessCode) {
+        throw new Error('Введи код доступа.');
+      }
+
+      // Код проверяется на сервере.
+      // Секретный код не хранится в браузерном JavaScript.
+      const { data, error } = await db.functions.invoke(
+        'lux-admin-login',
+        {
+          body: {
+            code: accessCode
+          }
+        }
+      );
+
+      if (error) throw error;
+
+      const tokenHash =
+        data?.token_hash ||
+        data?.tokenHash;
+
+      if (!tokenHash) {
+        throw new Error(
+          data?.error ||
+          'Сервер не вернул токен входа. Проверь Edge Function lux-admin-login.'
+        );
+      }
+
+      const {
+        data: sessionData,
+        error: otpError
+      } = await db.auth.verifyOtp({
+        token_hash: tokenHash,
         type: 'magiclink'
       });
-      if (error) throw error;
-      if (!data.user) throw new Error('Не удалось подтвердить вход.');
 
-      await authorize(data.user);
-      form.reset();
+      if (otpError) throw otpError;
+
+      if (!sessionData?.user) {
+        throw new Error('Не удалось создать сессию администратора.');
+      }
+
+      await authorize(sessionData.user);
+
+      $('accessCode').value = '';
+
       message('Добро пожаловать в LUX ADMIN! ✦');
+
     } catch (error) {
-      console.error('LUX ADMIN LOGIN:', error);
-      message('Не удалось войти. Проверь код или настройки входа.', true);
+      console.error('LUX admin login:', error);
+      message('Ошибка входа: ' + error.message, true);
+
     } finally {
       if (button) button.disabled = false;
     }
   });
 
+  // ==========================================
+  // ВОССТАНОВЛЕНИЕ СЕССИИ
+  // ==========================================
+
   async function initialize() {
     addAdminWinterEffect();
+
     if (!db) {
       message('Supabase не настроен.', true);
       return;
@@ -1139,6 +1298,7 @@
 
     try {
       const { data, error } = await db.auth.getSession();
+
       if (error) throw error;
 
       if (data.session?.user) {
@@ -1160,4 +1320,5 @@
   }
 
   initialize();
+
 })();
