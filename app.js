@@ -1,3 +1,4 @@
+
 (() => {
   'use strict';
 
@@ -119,7 +120,10 @@
       .glass { border-color: rgba(180,220,255,.17); }
       .silver { transition: transform .2s ease, box-shadow .2s ease; }
       .silver:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(110,190,255,.15); }
-      @media (prefers-reduced-motion: reduce) { .lux-snowflake { animation: none !important; display: none; } .silver { transition: none; } }
+      @media (prefers-reduced-motion: reduce) {
+        .lux-snowflake { animation: none !important; display: none; }
+        .silver { transition: none; }
+      }
     `;
 
     document.head.appendChild(style);
