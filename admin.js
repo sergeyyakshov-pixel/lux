@@ -2,1020 +2,1063 @@
 (() => {
   'use strict';
 
-  // ==========================================
-  // LUX — APP.JS
-  // Winter / New Year Edition 2026
-  // ==========================================
+  const $ = id => document.getElementById(id);
+  const form = $('loginForm');
+  const status = $('status');
 
-  const $ = (id) => document.getElementById(id);
+  if (!form || !status) return;
 
-  const FOUNDERS = [
-    'gienasergo01',
-    'xxomegaravenxx'
-  ];
+  const URL = window.LUX_SUPABASE_URL;
+  const KEY = window.LUX_SUPABASE_ANON_KEY;
 
-  const RESIDENTS_TABLE = 'lux_residents';
-  const APPLICATIONS_TABLE = 'lux_applications';
-  const STORAGE_KEY = 'lux_ai_chats_v3';
+  const db = window.luxSupabase || window.supabaseClient ||
+    window.sb || (URL && KEY && window.supabase?.createClient
+      ? window.supabase.createClient(URL, KEY) : null);
 
-  // ==========================================
-  // 1. SUPABASE
-  // ==========================================
+  const CATEGORIES = ['Новости', 'Инфраструктура', 'Мини-игры'];
 
-  function getSupabaseClient() {
-    if (window.luxSupabase) return window.luxSupabase;
-    if (window.supabaseClient) return window.supabaseClient;
-    if (window.sb) return window.sb;
+  let admin = null;
+  let adminUserId = null;
+  let editingId = null;
+  let newsCache = [];
+  let residents = [];
+  let socialLinks = [];
+  let applications = { join: [], vacancy: [] };
 
-    const config =
-      window.LUX_CONFIG ||
-      window.SUPABASE_CONFIG ||
-      {};
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;',
+    '"': '&quot;', "'": '&#39;'
+  })[c]);
 
-    const url =
-      config.url ||
-      window.LUX_SUPABASE_URL ||
-      window.SUPABASE_URL;
+  const date = value => value
+    ? new Date(value).toLocaleString('ru-RU')
+    : 'Не указана';
 
-    const key =
-      config.key ||
-      config.anonKey ||
-      window.LUX_SUPABASE_ANON_KEY ||
-      window.SUPABASE_ANON_KEY;
-
-    if (
-      url &&
-      key &&
-      window.supabase &&
-      typeof window.supabase.createClient === 'function'
-    ) {
-      window.luxSupabase =
-        window.supabase.createClient(url, key);
-
-      return window.luxSupabase;
-    }
-
-    return null;
+  function message(text, error = false) {
+    status.textContent = text;
+    status.style.color = error ? '#ff9aaa' : '#9bd0ff';
   }
 
-  const db = getSupabaseClient();
-
-  if (!db) {
-    console.error(
-      'LUX: Supabase не подключён. Проверь supabase-config.js'
-    );
+  function requireAdmin() {
+    if (!admin || !adminUserId || !db)
+      throw new Error('Нет доступа администратора.');
   }
 
-  // ==========================================
-  // 2. НОВОГОДНИЙ ИНТЕРФЕЙС
-  // ==========================================
-
-  function addWinterTheme() {
-    if ($('luxWinterStyles')) return;
+  function addAdminWinterEffect() {
+    if ($('luxAdminSnow')) return;
 
     const style = document.createElement('style');
-    style.id = 'luxWinterStyles';
-
     style.textContent = `
-      .lux-snow {
-        position: fixed;
-        inset: 0;
-        width: 100vw;
-        height: 100vh;
-        overflow: visible;
-        pointer-events: none;
-        z-index: 1000;
-        contain: layout style;
+      #luxAdminSnow {
+        position:fixed;inset:0;pointer-events:none;
+        z-index:900;overflow:hidden
       }
-      .lux-snowflake {
-        position: absolute;
-        top: -35px;
-        display: block;
-        color: #fff;
-        line-height: 1;
-        opacity: .85;
-        text-shadow: 0 0 8px #bdeaff, 0 0 15px #80caff;
-        user-select: none;
-        will-change: transform;
-        animation-name: luxSnowFall;
-        animation-timing-function: linear;
-        animation-iteration-count: infinite;
+      #luxAdminSnow span {
+        position:absolute;top:-30px;color:white;
+        text-shadow:0 0 8px #9bdcff;
+        animation:luxAdminFall linear infinite
       }
-      @keyframes luxSnowFall {
-        0% { transform: translate3d(0, -40px, 0) rotate(0deg); }
-        50% { transform: translate3d(35px, 50vh, 0) rotate(180deg); }
-        100% { transform: translate3d(-20px, 110vh, 0) rotate(360deg); }
+      @keyframes luxAdminFall {
+        to {transform:translate3d(35px,110vh,0) rotate(360deg)}
       }
-      .lux-winter-decor {
-        text-align: center; color: #d7edff; font-size: 13px;
-        letter-spacing: 2px; opacity: .9; margin: 12px 0;
+      #luxDashboard .card {
+        box-shadow:0 10px 30px #02081755
       }
-      .lux-winter-label {
-        display: inline-block; padding: 6px 12px;
-        border: 1px solid rgba(180,220,255,.25); border-radius: 20px;
-        background: rgba(130,180,255,.08); color: #d8edff; font-size: 12px;
-      }
-      .top, footer { position: relative; }
-      .logo span { color: #a9dcff; text-shadow: 0 0 12px #80caff; }
-      .glass { border-color: rgba(180,220,255,.17); }
-      .silver { transition: transform .2s ease, box-shadow .2s ease; }
-      .silver:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(110,190,255,.15); }
-      @media (prefers-reduced-motion: reduce) { .lux-snowflake { animation: none !important; display: none; } .silver { transition: none; } }
     `;
-
     document.head.appendChild(style);
-  }
 
-  function createSnow() {
-    if ($('luxSnow')) return;
+    const layer = document.createElement('div');
+    layer.id = 'luxAdminSnow';
 
-    const snow = document.createElement('div');
-    snow.id = 'luxSnow';
-    snow.className = 'lux-snow';
-    snow.setAttribute('aria-hidden', 'true');
-
-    document.body.appendChild(snow);
-
-    const mobile = window.matchMedia(
-      '(max-width: 600px)'
-    ).matches;
-
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (reducedMotion) return;
-
-    const amount = mobile ? 32 : 75;
-
-    for (let i = 0; i < amount; i++) {
-      const flake = document.createElement('span');
-
-      flake.className = 'lux-snowflake';
-      flake.textContent = ['❄', '❅', '❆'][
-        Math.floor(Math.random() * 3)
-      ];
-
-      flake.style.left = Math.random() * 100 + '%';
-      flake.style.fontSize =
-        (8 + Math.random() * 12) + 'px';
-
-      flake.style.opacity =
-        (0.3 + Math.random() * 0.6).toFixed(2);
-
-      flake.style.animationDuration =
-        (9 + Math.random() * 13) + 's';
-
-      flake.style.animationDelay =
-        (-Math.random() * 20) + 's';
-
-      snow.appendChild(flake);
-    }
-  }
-
-  function addWinterDecorations() {
-    const hero = document.querySelector('.hero');
-
-    if (hero && !$('luxWinterHero')) {
-      const decor = document.createElement('div');
-
-      decor.id = 'luxWinterHero';
-      decor.className = 'lux-winter-decor';
-      decor.textContent = '❄ ✦ 🎄 ✦ ❄';
-
-      hero.appendChild(decor);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (let i = 0; i < 40; i++) {
+        const flake = document.createElement('span');
+        flake.textContent = ['❄','❅','❆'][Math.floor(Math.random()*3)];
+        flake.style.left = Math.random()*100+'%';
+        flake.style.fontSize = 8+Math.random()*12+'px';
+        flake.style.opacity = .35+Math.random()*.55;
+        flake.style.animationDuration = 10+Math.random()*14+'s';
+        flake.style.animationDelay = -Math.random()*20+'s';
+        layer.appendChild(flake);
+      }
     }
 
-    const footer = document.querySelector('footer');
-
-    if (footer && !$('luxWinterFooter')) {
-      const decor = document.createElement('div');
-
-      decor.id = 'luxWinterFooter';
-      decor.className = 'lux-winter-decor';
-      decor.textContent = '🎄 С НОВЫМ 2027 ГОДОМ! ❄';
-
-      footer.appendChild(decor);
-    }
+    document.body.appendChild(layer);
   }
 
-  addWinterTheme();
-  createSnow();
-  addWinterDecorations();
+  // =========================
+  // СОЗДАНИЕ ПАНЕЛИ
+  // =========================
 
-  // ==========================================
-  // 3. МОБИЛЬНОЕ МЕНЮ
-  // ==========================================
+  function createPanel() {
+    if ($('luxDashboard')) return;
 
-  const menuBtn = $('menuBtn');
-  const nav = $('nav');
+    const panel = document.createElement('section');
+    panel.id = 'luxDashboard';
 
-  menuBtn?.addEventListener('click', () => {
-    const opened =
-      nav?.classList.toggle('show') || false;
+    panel.innerHTML = `
+      <style>
+        #luxDashboard {
+          max-width:1050px;margin:30px auto;padding:15px;
+          color:#eef4ff;font-family:system-ui,sans-serif;
+        }
+        #luxDashboard .card {
+          background:linear-gradient(145deg,#101b30,#14243a);
+          border:1px solid #b9d5ff35;border-radius:18px;
+          padding:20px;margin-bottom:18px;
+          scroll-margin-top:85px;
+        }
+        #luxDashboard input:not([type=checkbox]),
+        #luxDashboard textarea,#luxDashboard select {
+          box-sizing:border-box;width:100%;padding:12px;
+          margin:7px 0 15px;border-radius:10px;
+          border:1px solid #526b91;background:#080f1e;
+          color:white;font:inherit;
+        }
+        #luxDashboard button {
+          padding:11px 15px;margin:4px;border:0;
+          border-radius:10px;font-weight:bold;cursor:pointer;
+        }
+        #luxDashboard button:disabled {opacity:.5}
+        #luxDashboard .primary {
+          background:linear-gradient(130deg,#f4f7fc,#a9b8ce);
+          color:#101827;
+        }
+        #luxDashboard .secondary {background:#203653;color:white}
+        #luxDashboard .success {background:#24543f;color:white}
+        #luxDashboard .danger {background:#542c3a;color:white}
+        #luxDashboard .item {
+          padding:17px;margin:12px 0;
+          border:1px solid #b9d5ff35;border-radius:14px;
+          background:#0b1528;
+        }
+        #luxDashboard .muted {color:#a9b8d0;font-size:13px}
+        #luxDashboard h1,#luxDashboard h2 {color:#d9edff}
+        #luxDashboard .badge {
+          display:inline-block;padding:5px 10px;
+          border-radius:20px;background:#8bc5ff20;
+          color:#b9d9ff;font-size:12px;
+        }
+        #luxDashboard .toolbar {
+          display:flex;flex-wrap:wrap;gap:7px;align-items:center;
+        }
+        #luxDashboard .item p {
+          white-space:pre-wrap;overflow-wrap:anywhere;
+        }
+        #luxDashboard [hidden] {display:none!important}
+        #luxDashboard .lux-nav {
+          display:flex;flex-wrap:wrap;gap:6px;padding:10px;
+          margin-bottom:18px;border:1px solid #b9d5ff35;
+          border-radius:14px;background:#101b30;
+        }
+        #luxDashboard .lux-nav button {
+          background:#203653;color:white;margin:0;
+        }
+        @media(max-width:600px) {
+          #luxDashboard {padding:10px}
+          #luxDashboard .card {padding:15px}
+          #luxDashboard .lux-nav button {flex:1 1 42%}
+        }
+      </style>
 
-    menuBtn.setAttribute(
-      'aria-expanded',
-      String(opened)
-    );
-  });
+      <div class="card">
+        <h1>✦ LUX ADMIN</h1>
+        <p id="luxAdminName"></p>
+        <button class="secondary" id="luxLogout">Выйти</button>
+      </div>
 
-  nav?.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', () => {
-      nav.classList.remove('show');
+      <nav class="lux-nav">
+        <button data-section="newsEditor">✚ Создать</button>
+        <button data-section="newsSection">📰 Новости</button>
+        <button data-section="joinSection">🏙️ Вступление</button>
+        <button data-section="vacancySection">💼 Вакансии</button>
+        <button data-section="residentSection">👥 Жители</button>
+        <button data-section="socialSection">🔗 Соцсети</button>
+      </nav>
 
-      menuBtn?.setAttribute(
-        'aria-expanded',
-        'false'
-      );
-    });
-  });
+      <div class="card" id="newsEditor">
+        <h2 id="formTitle">Создать публикацию 📰</h2>
+        <form id="newsForm">
+          <label>Заголовок</label>
+          <input id="newsTitle" maxlength="160" required>
+          <label>Категория</label>
+          <select id="newsCategory">
+            <option>Новости</option>
+            <option>Инфраструктура</option>
+            <option>Мини-игры</option>
+          </select>
+          <label>Текст</label>
+          <textarea id="newsContent" rows="7" maxlength="10000" required></textarea>
+          <label><input id="newsPublished" type="checkbox"> Опубликовать сразу</label>
+          <button type="submit" class="primary" id="saveNews">Сохранить</button>
+          <button type="button" class="secondary" id="cancelEdit" hidden>Отмена</button>
+        </form>
+      </div>
 
-  document.addEventListener('click', (event) => {
-    if (!nav || !menuBtn) return;
-
-    if (!nav.classList.contains('show')) return;
-
-    if (
-      nav.contains(event.target) ||
-      menuBtn.contains(event.target)
-    ) return;
-
-    nav.classList.remove('show');
-
-    menuBtn.setAttribute(
-      'aria-expanded',
-      'false'
-    );
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-
-    nav?.classList.remove('show');
-
-    menuBtn?.setAttribute(
-      'aria-expanded',
-      'false'
-    );
-
-    closePassport();
-  });
-
-  // ==========================================
-  // 4. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
-  // ==========================================
-
-  function escapeHTML(value) {
-    return String(value ?? '').replace(
-      /[&<>"']/g,
-      (char) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#039;'
-      })[char]
-    );
-  }
-
-  function getInitials(name) {
-    const value = String(name || '').trim();
-
-    return value
-      ? value.slice(0, 1).toUpperCase()
-      : '?';
-  }
-
-  function formatDate(value) {
-    if (!value) return 'Не указана';
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return 'Не указана';
-    }
-
-    return date.toLocaleDateString('ru-RU');
-  }
-
-  // ==========================================
-  // 5. КАТАЛОГ ЖИТЕЛЕЙ
-  // ==========================================
-
-  let residents = [];
-
-  const residentsList = $('residentsList');
-  const residentsCount = $('residentsCount');
-  const residentSearch = $('residentSearch');
-  const residentRoleFilter = $('residentRoleFilter');
-
-  function showResidentsError(message) {
-    if (residentsList) {
-      residentsList.innerHTML = `
-        <article class="glass">
-          <p>${escapeHTML(message)}</p>
-        </article>
-      `;
-    }
-
-    if (residentsCount) {
-      residentsCount.textContent = '';
-    }
-  }
-
-  function createResidentCard(resident) {
-    const nickname = escapeHTML(resident.nickname);
-
-    const role = escapeHTML(
-      resident.role || 'Житель'
-    );
-
-    const description = escapeHTML(
-      resident.description || 'Житель города LUX.'
-    );
-
-    const avatar = resident.avatar_url
-      ? `
-        <img
-          src="${escapeHTML(resident.avatar_url)}"
-          alt="${nickname}"
-          class="residentAvatar"
-          loading="lazy"
-        >
-      `
-      : `
-        <div class="residentAvatar">
-          ${escapeHTML(getInitials(resident.nickname))}
+      <div class="card" id="newsSection">
+        <h2>📰 Публикации и архив</h2>
+        <div class="toolbar" id="newsFilters">
+          <button class="primary" data-filter="all">Все</button>
+          <button class="secondary" data-filter="Новости">Новости</button>
+          <button class="secondary" data-filter="Инфраструктура">Инфраструктура</button>
+          <button class="secondary" data-filter="Мини-игры">Мини-игры</button>
+          <button class="secondary" data-filter="draft">Архив / скрытые</button>
         </div>
-      `;
+        <div id="newsList">Загрузка...</div>
+      </div>
 
-    return `
-      <article
-        class="glass residentCard"
-        data-resident-id="${escapeHTML(resident.id)}"
-      >
-        ${avatar}
-
-        <h3>${nickname}</h3>
-        <p>${role}</p>
-        <p>${description}</p>
-
-        <button
-          class="silver passportButton"
-          type="button"
-          data-passport-id="${escapeHTML(resident.id)}"
-        >
-          Открыть паспорт 🪪
-        </button>
-      </article>
-    `;
-  }
-
-  function renderResidents(list) {
-    if (!residentsList) return;
-
-    if (!list.length) {
-      residentsList.innerHTML = `
-        <article class="glass">
-          <p>Жители не найдены.</p>
-        </article>
-      `;
-    } else {
-      residentsList.innerHTML =
-        list.map(createResidentCard).join('');
-    }
-
-    if (residentsCount) {
-      residentsCount.textContent =
-        `Найдено жителей: ${list.length}`;
-    }
-  }
-
-  function filterResidents() {
-    const search = (
-      residentSearch?.value || ''
-    ).trim().toLocaleLowerCase('ru-RU').replace(/\s+/g, ' ');
-
-    const role = residentRoleFilter?.value || '';
-
-    const filtered = residents.filter((resident) => {
-      const nickname = String(
-        resident.nickname || ''
-      ).toLocaleLowerCase('ru-RU').replace(/\s+/g, ' ');
-
-      const matchesName = nickname.includes(search);
-
-      const matchesRole =
-        !role || resident.role === role;
-
-      return matchesName && matchesRole;
-    });
-
-    renderResidents(filtered);
-  }
-
-  async function loadResidents() {
-    if (!db) {
-      showResidentsError(
-        'Не удалось подключиться к базе данных.'
-      );
-      return;
-    }
-
-    if (residentsList) {
-      residentsList.innerHTML = `
-        <article class="glass">
-          <p>Загружаем каталог жителей...</p>
-        </article>
-      `;
-    }
-
-    const { data, error } = await db
-      .from(RESIDENTS_TABLE)
-      .select(
-        'id,nickname,role,description,created_at,is_active'
-      )
-      .eq('is_active', true)
-      .order('created_at', {
-        ascending: true
-      });
-
-    if (error) {
-      console.error('LUX residents:', error);
-
-      showResidentsError(
-        'Не удалось загрузить каталог жителей. ' +
-        error.message
-      );
-
-      return;
-    }
-
-    residents = (data || []).filter((resident) => {
-      const nickname = String(
-        resident.nickname || ''
-      ).toLocaleLowerCase('ru-RU').replace(/\s+/g, ' ');
-
-      return !FOUNDERS.includes(nickname);
-    });
-
-    filterResidents();
-  }
-
-  residentSearch?.addEventListener(
-    'input',
-    filterResidents
-  );
-
-  residentRoleFilter?.addEventListener(
-    'change',
-    filterResidents
-  );
-
-  // ==========================================
-  // 6. ЦИФРОВОЙ ПАСПОРТ
-  // ==========================================
-
-  function closePassport() {
-    $('luxPassportModal')?.remove();
-  }
-
-  function openPassport(resident) {
-    closePassport();
-
-    const modal = document.createElement('div');
-
-    modal.id = 'luxPassportModal';
-    modal.className = 'luxPassportModal';
-
-    const avatar = resident.avatar_url
-      ? `
-        <img
-          src="${escapeHTML(resident.avatar_url)}"
-          alt=""
-        >
-      `
-      : `
-        <div class="residentAvatar">
-          ${escapeHTML(getInitials(resident.nickname))}
+      <div class="card" id="joinSection">
+        <h2>🏙️ Заявки на вступление</h2>
+        <p id="joinCount" class="muted"></p>
+        <div class="toolbar" id="joinFilters">
+          <button class="primary" data-status="all">Все</button>
+          <button class="secondary" data-status="pending">Ожидают</button>
+          <button class="secondary" data-status="approved">Одобрены</button>
+          <button class="secondary" data-status="rejected">Отклонены</button>
         </div>
-      `;
+        <button class="secondary" id="refreshJoin">🔄 Обновить</button>
+        <div id="joinList">Загрузка...</div>
+      </div>
 
-    modal.innerHTML = `
-      <div
-        class="luxPassportOverlay"
-        data-close-passport
-      ></div>
-
-      <div
-        class="luxPassportWindow glass"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Цифровой паспорт"
-      >
-        <button
-          class="luxPassportClose"
-          type="button"
-          data-close-passport
-          aria-label="Закрыть"
-        >×</button>
-
-        <div class="luxPassportHeader">
-          ${avatar}
-
-          <div class="lux-winter-label">
-            ❄ LUX WINTER EDITION
-          </div>
-
-          <small>ЦИФРОВОЙ ПАСПОРТ LUX</small>
-
-          <h2>${escapeHTML(resident.nickname)}</h2>
-
-          <p>${escapeHTML(resident.role || 'Житель')}</p>
+      <div class="card" id="vacancySection">
+        <h2>💼 Заявки на вакансии</h2>
+        <p id="vacancyCount" class="muted"></p>
+        <div class="toolbar" id="vacancyFilters">
+          <button class="primary" data-status="all">Все</button>
+          <button class="secondary" data-status="pending">Ожидают</button>
+          <button class="secondary" data-status="approved">Одобрены</button>
+          <button class="secondary" data-status="rejected">Отклонены</button>
         </div>
+        <button class="secondary" id="refreshVacancy">🔄 Обновить</button>
+        <div id="vacancyList">Загрузка...</div>
+      </div>
 
-        <div class="luxPassportInfo">
-          <p>
-            <b>Описание:</b><br>
-            ${escapeHTML(
-              resident.description || 'Не указано'
-            )}
-          </p>
+      <div class="card" id="residentSection">
+        <h2>👥 Жители и паспорта ✦</h2>
+        <h3>＋ Создать паспорт вручную</h3>
+        <form id="residentCreateForm">
+          <label>Minecraft-ник</label>
+          <input id="newResidentNickname" maxlength="32" required>
+          <label>Должность</label>
+          <select id="newResidentRole">
+            <option>Житель</option>
+            <option>Зам.мэра</option>
+            <option>Архитектор</option>
+            <option>Полицейский</option>
+            <option>Продавец</option>
+            <option>Стажёр</option>
+            <option>Администратор</option>
+          </select>
+          <label>Описание</label>
+          <textarea id="newResidentDescription" rows="3" maxlength="1500"></textarea>
+          <button class="primary" type="submit" id="createResidentButton">Создать паспорт 🪪</button>
+        </form>
+        <hr>
+        <h3>Каталог жителей</h3>
+        <input id="residentSearch" type="search" placeholder="Поиск по Minecraft-нику">
+        <div id="residentList">Загрузка...</div>
+      </div>
 
-          <p>
-            <b>Дата регистрации:</b><br>
-            ${formatDate(resident.created_at)}
-          </p>
-
-          <p>
-            <b>Статус:</b><br>
-            Активный житель
-          </p>
-        </div>
-
-        <div class="luxPassportFooter">
-          Luminous Urban Xperience ✦
-        </div>
+      <div class="card" id="socialSection">
+        <h2>🔗 Социальные сети</h2>
+        <p class="muted">Управление ссылками сайта LUX.</p>
+        <form id="socialForm">
+          <input type="hidden" id="socialId">
+          <label>Название</label>
+          <input id="socialName" maxlength="80" required>
+          <label>Ссылка</label>
+          <input id="socialUrl" type="url" required>
+          <label>Иконка</label>
+          <input id="socialIcon" maxlength="16" value="🔗">
+          <label>Описание</label>
+          <textarea id="socialDescription" rows="2"></textarea>
+          <label>Порядок сортировки</label>
+          <input id="socialSortOrder" type="number" value="0">
+          <label><input id="socialActive" type="checkbox" checked> Показывать на сайте</label>
+          <button class="primary" type="submit" id="socialSave">Добавить ссылку</button>
+          <button class="secondary" type="button" id="socialCancel" hidden>Отмена</button>
+          <button class="secondary" type="button" id="socialRefresh">Обновить</button>
+        </form>
+        <div id="socialList">Загрузка...</div>
       </div>
     `;
 
-    document.body.appendChild(modal);
+    document.querySelector('main').append(panel);
+    $('luxAdminName').textContent = `${admin.username} · ${admin.role}`;
+    bindPanel();
+    loadAll();
   }
 
-  residentsList?.addEventListener('click', (event) => {
-    const button = event.target.closest(
-      '[data-passport-id]'
+  function bindNavigation() {
+    $('luxDashboard').querySelector('.lux-nav')
+      .addEventListener('click', event => {
+        const button = event.target.closest('[data-section]');
+        if (!button) return;
+        $(button.dataset.section)?.scrollIntoView({
+          behavior: 'smooth', block: 'start'
+        });
+      });
+  }
+
+  // =========================
+  // НОВОСТИ И АРХИВ
+  // =========================
+
+  async function loadNews() {
+    const { data, error } = await db.from('lux_news')
+      .select('id,title,content,category,published,created_at')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    newsCache = data || [];
+    renderNews();
+  }
+
+  function renderNews(filter = 'all') {
+    const list = $('newsList');
+    let items = newsCache;
+
+    if (filter === 'draft') {
+      items = items.filter(item => !item.published);
+    } else if (filter !== 'all') {
+      items = items.filter(item => item.category === filter);
+    }
+
+    if (!items.length) {
+      list.textContent = 'Публикаций нет.';
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <article class="item">
+        <span class="badge">${esc(item.category)}</span>
+        <span class="muted">${item.published ? 'Опубликована' : 'В архиве / скрыта'}</span>
+        <h3>${esc(item.title)}</h3>
+        <p>${esc(item.content)}</p>
+        <small class="muted">${esc(date(item.created_at))}</small>
+        <div class="toolbar">
+          <button class="secondary" data-edit="${esc(item.id)}">Изменить</button>
+          <button class="secondary" data-publish="${esc(item.id)}">
+            ${item.published ? 'Скрыть / в архив' : 'Опубликовать'}
+          </button>
+          ${admin.role === 'owner' ? `<button class="danger" data-delete="${esc(item.id)}">Удалить</button>` : ''}
+        </div>
+      </article>
+    `).join('');
+  }
+
+  function resetNewsForm() {
+    editingId = null;
+    $('newsForm').reset();
+    $('formTitle').textContent = 'Создать публикацию 📰';
+    $('saveNews').textContent = 'Сохранить';
+    $('cancelEdit').hidden = true;
+  }
+
+  async function saveNews(event) {
+    event.preventDefault();
+    requireAdmin();
+    const button = $('saveNews');
+    button.disabled = true;
+
+    try {
+      const payload = {
+        title: $('newsTitle').value.trim(),
+        content: $('newsContent').value.trim(),
+        category: $('newsCategory').value,
+        published: $('newsPublished').checked
+      };
+
+      if (!payload.title || !payload.content) throw new Error('Заполни заголовок и текст.');
+      if (!CATEGORIES.includes(payload.category)) throw new Error('Неизвестная категория.');
+
+      const result = editingId
+        ? await db.from('lux_news').update(payload).eq('id', editingId)
+        : await db.from('lux_news').insert(payload);
+
+      if (result.error) throw result.error;
+      resetNewsForm();
+      await loadNews();
+      message('Публикация сохранена!');
+    } catch (error) {
+      message(error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // =========================
+  // ЗАЯВКИ
+  // =========================
+
+  async function loadApplications(type) {
+    const isJoin = type === 'join';
+    const list = $(isJoin ? 'joinList' : 'vacancyList');
+    list.textContent = 'Загрузка заявок...';
+
+    const { data, error } = await db.from('lux_applications')
+      .select('id,minecraft_nickname,telegram,message,status,created_at,application_type,position,admin_comment,reviewed_at')
+      .eq('application_type', type)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    applications[type] = data || [];
+    renderApplications(type);
+  }
+
+  function renderApplications(type, filter = 'all') {
+    const isJoin = type === 'join';
+    const list = $(isJoin ? 'joinList' : 'vacancyList');
+    const count = $(isJoin ? 'joinCount' : 'vacancyCount');
+    const source = applications[type] || [];
+    const items = filter === 'all' ? source : source.filter(x => x.status === filter);
+
+    count.textContent = `Всего заявок: ${source.length} · Показано: ${items.length}`;
+
+    if (!items.length) {
+      list.textContent = 'Заявок пока нет.';
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <article class="item">
+        <span class="badge">${esc(item.status)}</span>
+        <h3>${esc(item.minecraft_nickname)}</h3>
+        ${isJoin ? '' : `<p><b>Должность:</b> ${esc(item.position || 'Не указана')}</p>`}
+        <p><b>Telegram:</b> ${esc(item.telegram || 'Не указан')}</p>
+        <p><b>Сообщение:</b> ${esc(item.message || 'Нет')}</p>
+        <p class="muted">${esc(date(item.created_at))}</p>
+        ${item.admin_comment ? `<p><b>Комментарий:</b> ${esc(item.admin_comment)}</p>` : ''}
+        ${item.reviewed_at ? `<p class="muted">Рассмотрена: ${esc(date(item.reviewed_at))}</p>` : ''}
+        ${item.status === 'pending' ? `
+          <button class="success" data-review="approved" data-type="${type}" data-id="${esc(item.id)}">✓ Одобрить</button>
+          <button class="danger" data-review="rejected" data-type="${type}" data-id="${esc(item.id)}">✕ Отклонить</button>
+        ` : ''}
+        ${item.status === 'approved' && !residents.some(r =>
+          String(r.nickname || '').trim().toLowerCase() ===
+          String(item.minecraft_nickname || '').trim().toLowerCase()
+        ) ? `
+          <button class="secondary" data-add-resident="${esc(item.id)}" data-add-type="${type}">＋ Создать паспорт жителя</button>
+        ` : ''}
+      </article>
+    `).join('');
+  }
+
+  async function reviewApplication(id, newStatus, type) {
+    requireAdmin();
+    if (!['join', 'vacancy'].includes(type)) throw new Error('Неизвестный тип заявки.');
+    if (!['approved', 'rejected'].includes(newStatus)) throw new Error('Неизвестный статус.');
+
+    const item = applications[type].find(x => String(x.id) === String(id));
+    if (!item || item.status !== 'pending') throw new Error('Заявка уже рассмотрена.');
+
+    let comment = prompt(
+      newStatus === 'rejected' ? 'Укажи причину отказа:' : 'Комментарий администрации (необязательно):'
+    );
+    if (comment === null) return;
+    comment = comment.trim();
+
+    if (newStatus === 'rejected' && !comment)
+      throw new Error('Причина отказа обязательна.');
+
+    const { data, error } = await db.from('lux_applications')
+      .update({
+        status: newStatus,
+        reviewed_by: adminUserId,
+        reviewed_at: new Date().toISOString(),
+        admin_comment: comment || null
+      })
+      .eq('id', id)
+      .eq('status', 'pending')
+      .eq('application_type', type)
+      .select('id');
+
+    if (error) throw error;
+    if (!data?.length) throw new Error('Заявка не обновлена. Проверь права доступа.');
+
+    await loadApplications(type);
+    message(newStatus === 'approved' ? 'Заявка одобрена!' : 'Заявка отклонена.');
+  }
+
+  async function addResidentFromApplication(id, type = 'join') {
+    requireAdmin();
+    const application = (applications[type] || []).find(x => String(x.id) === String(id));
+
+    if (!application || application.status !== 'approved')
+      throw new Error('Сначала одобри заявку.');
+
+    const nickname = String(application.minecraft_nickname || '').trim();
+    if (!nickname) throw new Error('В заявке нет Minecraft-ника.');
+
+    if (residents.some(r => String(r.nickname || '').toLowerCase() === nickname.toLowerCase()))
+      throw new Error('Этот житель уже есть в каталоге.');
+
+    const { error } = await db.from('lux_residents').insert({
+      nickname,
+      role: type === 'vacancy' ? (application.position || 'Житель') : 'Житель',
+      description: application.message || 'Житель города LUX.',
+      is_active: true
+    });
+
+    if (error) throw error;
+    await loadResidents();
+    renderApplications(type);
+    message('Цифровой паспорт создан.');
+  }
+
+  // =========================
+  // ЖИТЕЛИ И ПАСПОРТА
+  // =========================
+
+  async function loadResidents() {
+    const { data, error } = await db.from('lux_residents')
+      .select('id,nickname,role,description,avatar_url,created_at,is_active')
+      .order('created_at', { ascending: true });
+
+    if (error) throw error;
+    residents = data || [];
+    renderResidents();
+    if ($('joinList')) renderApplications('join');
+    if ($('vacancyList')) renderApplications('vacancy');
+  }
+
+  function renderResidents() {
+    const list = $('residentList');
+    const search = ($('residentSearch')?.value || '').trim().toLowerCase();
+    const items = residents.filter(item =>
+      String(item.nickname || '').toLowerCase().includes(search)
     );
 
+    if (!items.length) {
+      list.textContent = 'Жители не найдены.';
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <article class="item">
+        <h3>${esc(item.nickname)}</h3>
+        <p>Должность: ${esc(item.role || 'Не указана')}</p>
+        <p>Статус: ${item.is_active ? 'Активен' : 'Неактивен'}</p>
+        <p>${esc(item.description || '')}</p>
+        <p class="muted">Добавлен: ${esc(date(item.created_at))}</p>
+        <button class="secondary" data-passport="${esc(item.id)}">✏️ Редактировать паспорт</button>
+      </article>
+    `).join('');
+  }
+
+  async function createResidentManually(event) {
+    event.preventDefault();
+    requireAdmin();
+
+    const nickname = $('newResidentNickname').value.trim();
+    const role = $('newResidentRole').value.trim() || 'Житель';
+    const description = $('newResidentDescription').value.trim();
+
+    if (!nickname || nickname.length > 32)
+      throw new Error('Minecraft-ник должен содержать от 1 до 32 символов.');
+
+    if (residents.some(r =>
+      String(r.nickname || '').trim().toLowerCase() === nickname.toLowerCase()
+    )) throw new Error('Паспорт с таким Minecraft-ником уже существует.');
+
+    const button = $('createResidentButton');
+    button.disabled = true;
+
+    try {
+      const { error } = await db.from('lux_residents').insert({
+        nickname,
+        role,
+        description: description || 'Житель города LUX.',
+        is_active: true
+      });
+
+      if (error) throw error;
+      $('residentCreateForm').reset();
+      await loadResidents();
+      message('Паспорт создан и добавлен в каталог.');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function editPassport(id) {
+    requireAdmin();
+    const resident = residents.find(x => String(x.id) === String(id));
+    if (!resident) throw new Error('Житель не найден.');
+
+    const nick = prompt('Minecraft-ник:', resident.nickname || '');
+    if (nick === null) return;
+    const role = prompt('Должность:', resident.role || '');
+    if (role === null) return;
+    const description = prompt('Информация о жителе:', resident.description || '');
+    if (description === null) return;
+
+    if (!nick.trim()) throw new Error('Minecraft-ник не может быть пустым.');
+
+    const { error } = await db.from('lux_residents').update({
+      nickname: nick.trim(),
+      role: role.trim(),
+      description: description.trim() || null
+    }).eq('id', id);
+
+    if (error) throw error;
+    await loadResidents();
+    message('Паспорт обновлён.');
+  }
+
+  // =========================
+  // СОЦИАЛЬНЫЕ ССЫЛКИ
+  // =========================
+
+  async function loadSocialLinks() {
+    const { data, error } = await db.from('lux_social_links')
+      .select('id,name,url,icon,description,is_active,sort_order,created_at')
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true });
+
+    if (error) throw error;
+    socialLinks = data || [];
+    renderSocialLinks();
+  }
+
+  function renderSocialLinks() {
+    const list = $('socialList');
+    if (!socialLinks.length) {
+      list.textContent = 'Социальных ссылок пока нет.';
+      return;
+    }
+
+    list.innerHTML = socialLinks.map(item => `
+      <article class="item">
+        <span class="badge">${item.is_active ? 'Активна на сайте' : 'Скрыта'}</span>
+        <h3>${esc(item.icon || '🔗')} ${esc(item.name)}</h3>
+        <p>${esc(item.description || '')}</p>
+        <p><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.url)}</a></p>
+        <small class="muted">Порядок: ${esc(item.sort_order)}</small>
+        <div class="toolbar">
+          <button class="secondary" data-social-edit="${esc(item.id)}">Изменить</button>
+          <button class="secondary" data-social-toggle="${esc(item.id)}">${item.is_active ? 'Скрыть' : 'Показать'}</button>
+          <button class="danger" data-social-delete="${esc(item.id)}">Удалить</button>
+        </div>
+      </article>
+    `).join('');
+  }
+
+  function resetSocialForm() {
+    $('socialForm').reset();
+    $('socialId').value = '';
+    $('socialIcon').value = '🔗';
+    $('socialSortOrder').value = '0';
+    $('socialActive').checked = true;
+    $('socialSave').textContent = 'Добавить ссылку';
+    $('socialCancel').hidden = true;
+  }
+
+  async function saveSocialLink(event) {
+    event.preventDefault();
+    requireAdmin();
+
+    const id = $('socialId').value;
+    const url = $('socialUrl').value.trim();
+
+    if (!/^https?:\/\//i.test(url))
+      throw new Error('Ссылка должна начинаться с https:// или http://');
+
+    const payload = {
+      name: $('socialName').value.trim(),
+      url,
+      icon: $('socialIcon').value.trim() || '🔗',
+      description: $('socialDescription').value.trim() || null,
+      is_active: $('socialActive').checked,
+      sort_order: Number.parseInt($('socialSortOrder').value, 10) || 0
+    };
+
+    if (!payload.name) throw new Error('Укажи название соцсети.');
+
+    const result = id
+      ? await db.from('lux_social_links').update(payload).eq('id', id)
+      : await db.from('lux_social_links').insert(payload);
+
+    if (result.error) throw result.error;
+    resetSocialForm();
+    await loadSocialLinks();
+    message('Социальная ссылка сохранена.');
+  }
+
+  async function handleSocialClick(event) {
+    const button = event.target.closest('button');
     if (!button) return;
 
-    const resident = residents.find(
-      (item) =>
-        String(item.id) === button.dataset.passportId
-    );
+    try {
+      if (button.dataset.socialEdit) {
+        const item = socialLinks.find(x => String(x.id) === button.dataset.socialEdit);
+        if (!item) return;
 
-    if (resident) {
-      openPassport(resident);
+        $('socialId').value = item.id;
+        $('socialName').value = item.name || '';
+        $('socialUrl').value = item.url || '';
+        $('socialIcon').value = item.icon || '🔗';
+        $('socialDescription').value = item.description || '';
+        $('socialSortOrder').value = item.sort_order ?? 0;
+        $('socialActive').checked = !!item.is_active;
+        $('socialSave').textContent = 'Сохранить изменения';
+        $('socialCancel').hidden = false;
+
+        $('socialForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      if (button.dataset.socialToggle) {
+        const item = socialLinks.find(x => String(x.id) === button.dataset.socialToggle);
+        if (!item) return;
+
+        const { error } = await db.from('lux_social_links')
+          .update({ is_active: !item.is_active }).eq('id', item.id);
+
+        if (error) throw error;
+        await loadSocialLinks();
+        message(item.is_active ? 'Ссылка скрыта на сайте.' : 'Ссылка снова отображается.');
+      }
+
+      if (button.dataset.socialDelete) {
+        if (!confirm('Удалить эту социальную ссылку?')) return;
+
+        const { error } = await db.from('lux_social_links')
+          .delete().eq('id', button.dataset.socialDelete);
+
+        if (error) throw error;
+        await loadSocialLinks();
+        message('Ссылка удалена.');
+      }
+    } catch (error) {
+      message('Соцсети: ' + error.message, true);
     }
-  });
-
-  document.addEventListener('click', (event) => {
-    if (event.target.closest('[data-close-passport]')) {
-      closePassport();
-    }
-  });
-
-  // ==========================================
-  // 7. ФОРМА ВСТУПЛЕНИЯ
-  // ==========================================
-
-  const joinForm = $('joinForm');
-  const joinResult = $('joinResult');
-
-  function setJoinResult(text, success = false) {
-    if (!joinResult) return;
-
-    joinResult.textContent = text;
-
-    joinResult.style.color = success
-      ? '#8ee6b2'
-      : '#ffb2b2';
   }
 
-  joinForm?.addEventListener('submit', async (event) => {
+  // =========================
+  // СОБЫТИЯ
+  // =========================
+
+  function bindPanel() {
+    bindNavigation();
+
+    $('newsForm').addEventListener('submit', saveNews);
+    $('cancelEdit').addEventListener('click', resetNewsForm);
+
+    $('newsFilters').addEventListener('click', event => {
+      const button = event.target.closest('[data-filter]');
+      if (!button) return;
+
+      $('newsFilters').querySelectorAll('button').forEach(item => {
+        item.className = item === button ? 'primary' : 'secondary';
+      });
+
+      renderNews(button.dataset.filter);
+    });
+
+    $('newsList').addEventListener('click', async event => {
+      const target = event.target.closest('button');
+      if (!target) return;
+
+      try {
+        if (target.dataset.edit) {
+          const item = newsCache.find(x => String(x.id) === target.dataset.edit);
+          if (!item) return;
+
+          editingId = item.id;
+          $('newsTitle').value = item.title;
+          $('newsContent').value = item.content;
+          $('newsCategory').value = item.category;
+          $('newsPublished').checked = item.published;
+          $('formTitle').textContent = 'Редактирование новости';
+          $('saveNews').textContent = 'Сохранить изменения';
+          $('cancelEdit').hidden = false;
+          $('newsEditor').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        if (target.dataset.publish) {
+          requireAdmin();
+          const item = newsCache.find(x => String(x.id) === target.dataset.publish);
+          if (!item) return;
+
+          const { error } = await db.from('lux_news')
+            .update({ published: !item.published }).eq('id', item.id);
+
+          if (error) throw error;
+          await loadNews();
+          message('Статус публикации изменён.');
+        }
+
+        if (target.dataset.delete) {
+          requireAdmin();
+          if (admin.role !== 'owner')
+            throw new Error('Удалять новости может только владелец.');
+          if (!confirm('Удалить публикацию?')) return;
+
+          const { error } = await db.from('lux_news')
+            .delete().eq('id', target.dataset.delete);
+
+          if (error) throw error;
+          await loadNews();
+          message('Публикация удалена.');
+        }
+      } catch (error) {
+        message(error.message, true);
+      }
+    });
+
+    function bindApplicationSection(type, listId, filtersId, refreshId) {
+      $(listId).addEventListener('click', async event => {
+        const addButton = event.target.closest('[data-add-resident]');
+        if (addButton) {
+          addButton.disabled = true;
+          try {
+            await addResidentFromApplication(
+              addButton.dataset.addResident,
+              addButton.dataset.addType || type
+            );
+          } catch (error) {
+            message('Не удалось создать паспорт: ' + error.message, true);
+          } finally {
+            addButton.disabled = false;
+          }
+          return;
+        }
+
+        const button = event.target.closest('[data-review]');
+        if (!button) return;
+        button.disabled = true;
+
+        try {
+          await reviewApplication(
+            button.dataset.id,
+            button.dataset.review,
+            button.dataset.type
+          );
+
+          if (button.dataset.review === 'approved') {
+            try {
+              await addResidentFromApplication(button.dataset.id, button.dataset.type);
+            } catch (error) {
+              message('Заявка одобрена. Паспорт можно создать отдельно: ' + error.message, true);
+              await loadApplications(button.dataset.type);
+            }
+          }
+        } catch (error) {
+          message(error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      $(filtersId).addEventListener('click', event => {
+        const button = event.target.closest('[data-status]');
+        if (!button) return;
+
+        $(filtersId).querySelectorAll('button').forEach(item => {
+          item.className = item === button ? 'primary' : 'secondary';
+        });
+
+        renderApplications(type, button.dataset.status);
+      });
+
+      $(refreshId).addEventListener('click', async () => {
+        try {
+          await loadApplications(type);
+          message('Заявки обновлены.');
+        } catch (error) {
+          message(error.message, true);
+        }
+      });
+    }
+
+    bindApplicationSection('join', 'joinList', 'joinFilters', 'refreshJoin');
+    bindApplicationSection('vacancy', 'vacancyList', 'vacancyFilters', 'refreshVacancy');
+
+    $('residentCreateForm').addEventListener('submit', async event => {
+      try {
+        await createResidentManually(event);
+      } catch (error) {
+        message('Не удалось создать паспорт: ' + error.message, true);
+      }
+    });
+
+    $('residentSearch').addEventListener('input', renderResidents);
+
+    $('residentList').addEventListener('click', async event => {
+      const button = event.target.closest('[data-passport]');
+      if (!button) return;
+      try {
+        await editPassport(button.dataset.passport);
+      } catch (error) {
+        message(error.message, true);
+      }
+    });
+
+    $('socialForm').addEventListener('submit', async event => {
+      try {
+        await saveSocialLink(event);
+      } catch (error) {
+        message('Соцсети: ' + error.message, true);
+      }
+    });
+
+    $('socialCancel').addEventListener('click', resetSocialForm);
+    $('socialRefresh').addEventListener('click', async () => {
+      try {
+        await loadSocialLinks();
+        message('Список соцсетей обновлён.');
+      } catch (error) {
+        message(error.message, true);
+      }
+    });
+
+    $('socialList').addEventListener('click', handleSocialClick);
+
+    $('luxLogout').addEventListener('click', async () => {
+      const { error } = await db.auth.signOut();
+      if (error) {
+        message(error.message, true);
+        return;
+      }
+      $('luxDashboard')?.remove();
+      admin = null;
+      adminUserId = null;
+      message('Вы вышли из системы.');
+    });
+  }
+
+  // =========================
+  // ЗАГРУЗКА
+  // =========================
+
+  async function loadAll() {
+    const tasks = [
+      ['Новости', loadNews],
+      ['Заявки на вступление', () => loadApplications('join')],
+      ['Заявки на вакансии', () => loadApplications('vacancy')],
+      ['Каталог жителей', loadResidents],
+      ['Социальные сети', loadSocialLinks]
+    ];
+
+    const results = await Promise.allSettled(tasks.map(([, task]) => task()));
+    const errors = [];
+
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        errors.push(`${tasks[index][0]}: ${result.reason?.message || 'Ошибка'}`);
+      }
+    });
+
+    message(
+      errors.length
+        ? 'Некоторые данные не загрузились: ' + errors.join(' | ')
+        : 'Все данные LUX загружены. ✦',
+      errors.length > 0
+    );
+  }
+
+  // =========================
+  // АВТОРИЗАЦИЯ
+  // =========================
+
+  async function authorize(user) {
+    if (!user || !db) throw new Error('Пользователь не авторизован.');
+
+    const { data, error } = await db.from('lux_admins')
+      .select('username,role')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data || !['owner', 'editor'].includes(data.role)) {
+      await db.auth.signOut();
+      throw new Error('Нет доступа к LUX ADMIN. Проверь запись в lux_admins.');
+    }
+
+    admin = data;
+    adminUserId = user.id;
+    createPanel();
+  }
+
+  form.addEventListener('submit', async event => {
     event.preventDefault();
 
     if (!db) {
-      setJoinResult(
-        'Ошибка: база данных не подключена.'
-      );
-
+      message('Supabase не настроен. Проверь supabase-config.js.', true);
       return;
     }
 
-    const nickname =
-      joinForm.elements.nickname.value.trim();
+    const button = form.querySelector('[type="submit"]');
+    if (button) button.disabled = true;
 
-    const telegram =
-      joinForm.elements.telegram.value.trim();
-
-    const applicationMessage =
-      joinForm.elements.message.value.trim();
-
-    if (!nickname || nickname.length > 32) {
-      setJoinResult(
-        'Проверь Minecraft-ник: от 1 до 32 символов.'
-      );
-
-      return;
-    }
-
-    const button = joinForm.querySelector(
-      'button[type="submit"]'
-    );
-
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'Отправляем...';
-    }
+    message('Проверяем секретный код...');
 
     try {
-      const { error } = await db
-        .from(APPLICATIONS_TABLE)
-        .insert({
-          minecraft_nickname: nickname,
-          telegram: telegram || null,
-          message: applicationMessage || null,
-          status: 'pending',
-          application_type: 'join'
+      const accessCode = $('accessCode')?.value.trim();
+      if (!accessCode) throw new Error('Введи секретный код.');
+
+      const { data: loginData, error: loginError } =
+        await db.functions.invoke('hyper-action', {
+          body: { code: accessCode }
         });
 
+      if (loginError) throw loginError;
+
+      if (!loginData?.token_hash) {
+        throw new Error(
+          loginData?.error || 'hyper-action не вернула token_hash.'
+        );
+      }
+
+      const { data, error } = await db.auth.verifyOtp({
+        token_hash: loginData.token_hash,
+        type: 'magiclink'
+      });
+
       if (error) throw error;
+      if (!data.user) throw new Error('Supabase не вернул пользователя.');
 
-      setJoinResult(
-        'Заявка отправлена! ✦ Она поступит администрации LUX. Профиль появится в каталоге после одобрения.',
-        true
-      );
-
-      joinForm.reset();
+      await authorize(data.user);
+      form.reset();
+      message('Добро пожаловать в LUX ADMIN! ✦');
 
     } catch (error) {
-      console.error('LUX join:', error);
-
-      setJoinResult(
-        'Не удалось отправить заявку: ' +
-        (error.message || 'неизвестная ошибка')
-      );
-
+      console.error('LUX ADMIN LOGIN:', error);
+      message('Не удалось войти: ' + (error.message || 'проверь код и функцию.'), true);
     } finally {
-      if (button) {
-        button.disabled = false;
-        button.textContent = 'Отправить заявку';
-      }
+      if (button) button.disabled = false;
     }
   });
 
-  // ==========================================
-  // 8. LUX AI — ИСТОРИЯ ЧАТОВ
-  // ==========================================
+  async function initialize() {
+    addAdminWinterEffect();
 
-  const chat = $('chat');
-  const chatFab = $('chatFab');
-  const openChat = $('openChat');
-  const closeChat = $('closeChat');
-  const chatForm = $('chatForm');
-  const chatInput = $('chatInput');
-  const messages = $('messages');
-  const historyBox = $('history');
-  const historyBtn = $('historyBtn');
-
-  let chats = [];
-  let activeChatId = null;
-
-  function loadChatStorage() {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || '[]'
-      );
-
-      chats = Array.isArray(saved)
-        ? saved.filter(
-            (item) =>
-              item &&
-              typeof item.id === 'string' &&
-              Array.isArray(item.messages)
-          )
-        : [];
-
-    } catch {
-      chats = [];
-    }
-  }
-
-  function saveChatStorage() {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(chats)
-      );
-
-    } catch (error) {
-      console.warn(
-        'LUX AI: не удалось сохранить историю.',
-        error
-      );
-    }
-  }
-
-  function createChat() {
-    const item = {
-      id:
-        Date.now().toString() +
-        Math.random().toString(36).slice(2, 7),
-
-      title: 'Новый чат',
-
-      messages: [],
-
-      createdAt: new Date().toISOString()
-    };
-
-    chats.unshift(item);
-
-    activeChatId = item.id;
-
-    saveChatStorage();
-    renderChat();
-
-    return item;
-  }
-
-  function getActiveChat() {
-    return chats.find(
-      (item) => item.id === activeChatId
-    );
-  }
-
-  function addMessage(text, author = 'ai') {
-    const current = getActiveChat();
-
-    if (!current) return;
-
-    current.messages.push({
-      text,
-      author,
-      time: new Date().toISOString()
-    });
-
-    if (
-      current.title === 'Новый чат' &&
-      author === 'user'
-    ) {
-      current.title = text.slice(0, 35);
-    }
-
-    saveChatStorage();
-    renderChat();
-  }
-
-  function renderChat() {
-    const current = getActiveChat();
-
-    if (!messages) return;
-
-    if (!current || !current.messages.length) {
-      messages.innerHTML = `
-        <div class="message aiMessage">
-          Привет! Я LUX AI ✦
-
-          Могу рассказать об истории,
-          правилах, инфраструктуре и
-          вступлении в город.
-
-          ❄ С наступающим Новым годом!
-        </div>
-      `;
-
+    if (!db) {
+      message('Supabase не настроен.', true);
       return;
     }
 
-    messages.innerHTML = current.messages
-      .map((item) => `
-        <div class="message ${
-          item.author === 'user'
-            ? 'userMessage'
-            : 'aiMessage'
-        }">
-          ${escapeHTML(item.text)}
-        </div>
-      `)
-      .join('');
+    try {
+      const { data, error } = await db.auth.getSession();
+      if (error) throw error;
 
-    messages.scrollTop = messages.scrollHeight;
+      if (data.session?.user) {
+        await authorize(data.session.user);
+        message('Сессия восстановлена.');
+      }
+
+      db.auth.onAuthStateChange(event => {
+        if (event === 'SIGNED_OUT') {
+          admin = null;
+          adminUserId = null;
+          $('luxDashboard')?.remove();
+        }
+      });
+
+    } catch (error) {
+      message('Ошибка: ' + error.message, true);
+    }
   }
 
-  function openLuxChat() {
-    if (!getActiveChat()) {
-      createChat();
-    }
-
-    chat?.classList.add('open');
-    chat?.classList.remove('active');
-    chatFab?.classList.add('hidden');
-
-    renderChat();
-
-    chatInput?.focus();
-  }
-
-  function closeLuxChat() {
-    chat?.classList.remove('open');
-    chat?.classList.remove('active');
-    chatFab?.classList.remove('hidden');
-  }
-
-  // ==========================================
-  // 9. БАЗА ЗНАНИЙ LUX AI
-  // ==========================================
-
-  function luxAnswer(question) {
-    const q = question.toLowerCase();
-
-    if (/привет|здравствуй|добрый день|доброе утро/.test(q)) {
-      return 'Привет! Рад видеть тебя в LUX. Чем могу помочь? ✦';
-    }
-
-    if (/новый год|новогод|снег|зима|праздник/.test(q)) {
-      return 'С наступающим Новым годом! 🎄 В LUX включено зимнее оформление и падающий снег. Желаю тебе отличного праздника! ❄';
-    }
-
-    if (/основател|мэр|администрац/.test(q)) {
-      return 'Основатели и главные администраторы LUX — GienaSergo01 и XXOmegaRavenXX.';
-    }
-
-    if (/правил|грифер|вороват|ломать/.test(q)) {
-      return 'В LUX запрещено гриферить, воровать чужие ресурсы и ломать городские постройки или инфраструктуру. За нарушение предусмотрено предупреждение.';
-    }
-
-    if (/вступ|попасть в город|стать жител/.test(q)) {
-      return 'Чтобы вступить в LUX, заполни форму в разделе «Вступить». Заявки отправляются администрации на рассмотрение.';
-    }
-
-    if (/телеграм|telegram|связаться|контакт/.test(q)) {
-      return 'Официальное Telegram-сообщество LUX: https://t.me/SkyLUX110';
-    }
-
-    if (/должност|архитектор|полицейск|продавец|заместител/.test(q)) {
-      return 'В LUX предусмотрены должности заместителя мэра, архитектора, полицейского, продавца и обычного жителя. Главный архитектор пока не назначен.';
-    }
-
-    if (/рынок|магазин|торгов/.test(q)) {
-      return 'В LUX есть небольшой рынок с различными категориями товаров. Точные цены и наличие товаров лучше уточнить у администрации.';
-    }
-
-    if (/граж|Василий/.test(q)) {
-      return В городе есть гараж Василия.';
-    }
-
-    if (/карта|координат/.test(q)) {
-      return 'Карта города находится в разделе «Карта». Учти, что она не является точной.';
-    }
-
-    if (/жител/.test(q)) {
-      return 'Список жителей доступен в разделе «Жители». Там можно открыть цифровой паспорт игрока.';
-    }
-
-    if (/истори|когда основан|создан/.test(q)) {
-      return 'LUX — небольшой город на сервере AnMine PE Владуса. Раньше он был небольшим магазином, но со временем вырос в город. Идея создания появилась весной 2026 года по предложению GienaSergo01.';
-    }
-
-    if (/minecraft|майнкрафт|построить|строительств/.test(q)) {
-      return 'Могу помочь с общими вопросами Minecraft. А по постройкам и инфраструктуре самого LUX лучше обратиться к администрации.';
-    }
-
-    return 'К сожалению, у меня пока нет точной информации по этому вопросу. 🏙️ Я не хочу вводить тебя в заблуждение. Уточни информацию у администрации LUX: https://t.me/SkyLUX110';
-  }
-
-  // ==========================================
-  // 10. ОТПРАВКА СООБЩЕНИЙ
-  // ==========================================
-
-  chatForm?.addEventListener('submit', (event) => {
-    event.preventDefault();
-
-    const text = chatInput?.value.trim();
-
-    if (!text) return;
-
-    if (!getActiveChat()) {
-      createChat();
-    }
-
-    addMessage(text, 'user');
-
-    chatInput.value = '';
-
-    window.setTimeout(() => {
-      addMessage(luxAnswer(text), 'ai');
-    }, 250);
-  });
-
-  // ==========================================
-  // 11. ИСТОРИЯ ЧАТОВ
-  // ==========================================
-
-  function renderHistory() {
-    if (!historyBox) return;
-
-    historyBox.innerHTML = chats.length
-      ? chats.map((item) => `
-          <button
-            class="historyItem"
-            type="button"
-            data-chat-id="${escapeHTML(item.id)}"
-          >
-            ${escapeHTML(item.title)}
-          </button>
-        `).join('')
-      : '<p>История пока пуста.</p>';
-
-    historyBox.classList.toggle('hidden');
-  }
-
-  historyBtn?.addEventListener(
-    'click',
-    renderHistory
-  );
-
-  historyBox?.addEventListener('click', (event) => {
-    const button = event.target.closest(
-      '[data-chat-id]'
-    );
-
-    if (!button) return;
-
-    activeChatId = button.dataset.chatId;
-
-    historyBox.classList.add('hidden');
-
-    renderChat();
-  });
-
-  // ==========================================
-  // 12. УПРАВЛЕНИЕ ЧАТАМИ
-  // ==========================================
-
-  $('newChat')?.addEventListener('click', () => {
-    createChat();
-
-    historyBox?.classList.add('hidden');
-  });
-
-  $('clearChat')?.addEventListener('click', () => {
-    const current = getActiveChat();
-
-    if (!current) return;
-
-    current.messages = [];
-    current.title = 'Новый чат';
-
-    saveChatStorage();
-    renderChat();
-  });
-
-  openChat?.addEventListener(
-    'click',
-    openLuxChat
-  );
-
-  chatFab?.addEventListener(
-    'click',
-    openLuxChat
-  );
-
-  closeChat?.addEventListener(
-    'click',
-    closeLuxChat
-  );
-
-  // ==========================================
-  // 13. ЗАПУСК
-  // ==========================================
-
-  loadChatStorage();
-
-  if (chats.length) {
-    activeChatId = chats[0].id;
-  } else {
-    createChat();
-  }
-
-  renderChat();
-  loadResidents();
-
-  console.log(
-    'LUX APP успешно запущен. Winter Edition 2026 ❄'
-  );
-
+  initialize();
 })();
