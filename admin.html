@@ -1,54 +1,83 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LUX — Админ-панель</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    .admin{max-width:760px;margin:7vh auto;padding:24px}
-    .admin .glass{margin:16px 0}
-    .admin form{display:grid;gap:12px;max-width:460px}
-    .admin label{display:grid;gap:6px}
-    .admin input{padding:12px;border-radius:10px;border:1px solid #526b91;background:#080f1e;color:white;font:inherit}
-    .admin .status{color:#a9d0ff;overflow-wrap:anywhere}
-    .admin a{color:#a9d0ff}
+    .admin {
+      max-width: 760px;
+      margin: 7vh auto;
+      padding: 24px;
+    }
+    .admin .glass { margin: 16px 0; }
+    .admin form {
+      display: grid;
+      gap: 12px;
+      max-width: 460px;
+    }
+    .admin label {
+      display: grid;
+      gap: 6px;
+    }
+    .admin input {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #526b91;
+      background: #080f1e;
+      color: white;
+      font: inherit;
+    }
+    .admin .status {
+      color: #a9d0ff;
+      overflow-wrap: anywhere;
+    }
+    .admin a { color: #a9d0ff; }
   </style>
 </head>
 <body>
-  <header class="top">
-    <a class="logo" href="index.html">LUX<span>✦</span></a>
-    <a href="index.html">← На сайт</a>
-  </header>
 
-  <main class="admin">
-    <section class="glass">
-      <small>LUMINOUS URBAN XPERIENCE</small>
-      <h1>Админ-панель LUX</h1>
-      <p>Введи секретный код доступа администрации.</p>
+<header class="top">
+  <a class="logo" href="index.html">LUX<span>✦</span></a>
+  <a href="index.html">← На сайт</a>
+</header>
 
-      <form id="loginForm">
-        <label>
-          Код доступа
-          <input
-            id="accessCode"
-            type="password"
-            autocomplete="current-password"
-            minlength="8"
-            maxlength="256"
-            required
-          >
-        </label>
-        <button class="silver" type="submit">Войти</button>
-      </form>
+<main class="admin">
+  <section class="glass">
+    <small>LUMINOUS URBAN XPERIENCE</small>
+    <h1>Админ-панель LUX</h1>
 
-      <p id="status" class="status" aria-live="polite"></p>
-      <p><a href="index.html">Вернуться на главную</a></p>
-    </section>
-  </main>
+    <p>Вход администратора по секретному коду.</p>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="admin.js"></script>
+    <form id="loginForm">
+      <label>
+        Секретный код
+        <input
+          id="accessCode"
+          type="password"
+          autocomplete="off"
+          required
+        >
+      </label>
+
+      <button class="silver" type="submit">
+        Войти
+      </button>
+    </form>
+
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <p>
+      <a href="index.html">Вернуться на главную</a>
+    </p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="admin.js"></script>
+
 </body>
 </html>
