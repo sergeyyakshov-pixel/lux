@@ -1,4 +1,3 @@
-
 (() => {
   'use strict';
 
@@ -424,7 +423,7 @@
         <span class="badge">${esc(item.status)}</span>
         <h3>${esc(item.minecraft_nickname)}</h3>
         ${isJoin ? '' : `<p><b>Должность:</b> ${esc(item.position || 'Не указана')}</p>`}
-        <p><b>Telegram:</b> ${esc(item.telegram || 'Не указан')}</p>
+        <p><b>Контакт (Discord / VK / Telegram):</b> ${esc(item.telegram || 'Не указан')}</p>
         <p><b>Сообщение:</b> ${esc(item.message || 'Нет')}</p>
         <p class="muted">${esc(date(item.created_at))}</p>
         ${item.admin_comment ? `<p><b>Комментарий:</b> ${esc(item.admin_comment)}</p>` : ''}
