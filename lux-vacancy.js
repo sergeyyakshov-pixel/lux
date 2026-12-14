@@ -1,20 +1,30 @@
 (() => {
   'use strict';
 
+  // Используем общий клиент сайта, чтобы не создавать несколько подключений.
   const URL = window.LUX_SUPABASE_URL;
   const KEY = window.LUX_SUPABASE_ANON_KEY;
 
-  const client = URL && KEY && window.supabase?.createClient
-    ? window.supabase.createClient(URL, KEY)
-    : window.luxSupabase || window.supabaseClient || window.sb || null;
+  const client =
+    window.luxSupabase ||
+    window.supabaseClient ||
+    window.sb ||
+    (URL && KEY && window.supabase?.createClient
+      ? window.supabase.createClient(URL, KEY)
+      : null);
 
   const form = document.getElementById('vacancyForm');
   const result = document.getElementById('vacancyResult');
 
   if (!form || !result) return;
 
+  const showResult = (message, success = false) => {
+    result.textContent = message;
+    result.style.color = success ? '#8ee6b2' : '#ffb2b2';
+  };
+
   if (!client) {
-    result.textContent = 'Форма временно недоступна: база данных не подключена.';
+    showResult('Форма временно недоступна: база данных не подключена.');
     return;
   }
 
@@ -28,12 +38,22 @@
     const message = form.elements.message.value.trim();
 
     if (!nickname || nickname.length > 32) {
-      result.textContent = 'Проверь Minecraft-ник: от 1 до 32 символов.';
+      showResult('Проверь Minecraft-ник: от 1 до 32 символов.');
+      return;
+    }
+
+    if (!telegram) {
+      showResult('Укажи Discord, VK или Telegram для связи.');
       return;
     }
 
     if (!position) {
-      result.textContent = 'Выбери должность.';
+      showResult('Выбери желаемую должность.');
+      return;
+    }
+
+    if (!message) {
+      showResult('Напиши, почему именно ты подходишь на эту должность.');
       return;
     }
 
@@ -42,36 +62,31 @@
       button.textContent = 'Отправляем...';
     }
 
-    result.textContent = 'Отправляем заявку...';
-    result.style.color = '#9bd0ff';
+    showResult('Отправляем заявку...', true);
 
     try {
       const { error } = await client
         .from('lux_applications')
         .insert({
           minecraft_nickname: nickname,
-          telegram: telegram || null,
+          telegram,
           position,
-          message: message || null,
+          message,
           application_type: 'vacancy',
           status: 'pending'
         });
 
       if (error) throw error;
 
-      result.textContent = '✓ Заявка отправлена. Заявка на рассмотрении...';
-      result.style.color = '#8ee6b2';
-
+      showResult('✓ Заявка отправлена! Администрация LUX рассмотрит её.', true);
       form.reset();
 
     } catch (error) {
       console.error('LUX vacancy:', error);
-
-      result.textContent =
+      showResult(
         'Не удалось отправить заявку: ' +
-        (error.message || 'проверь подключение и права Supabase.');
-
-      result.style.color = '#ffb2b2';
+        (error.message || 'проверь подключение и права Supabase.')
+      );
 
     } finally {
       if (button) {
