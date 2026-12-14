@@ -1,4 +1,3 @@
-
 (() => {
   'use strict';
 
@@ -120,10 +119,7 @@
       .glass { border-color: rgba(180,220,255,.17); }
       .silver { transition: transform .2s ease, box-shadow .2s ease; }
       .silver:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(110,190,255,.15); }
-      @media (prefers-reduced-motion: reduce) {
-        .lux-snowflake { animation: none !important; display: none; }
-        .silver { transition: none; }
-      }
+      @media (prefers-reduced-motion: reduce) { .lux-snowflake { animation: none !important; display: none; } .silver { transition: none; } }
     `;
 
     document.head.appendChild(style);
@@ -644,24 +640,41 @@
     }
 
     try {
+      // Проверяем, не создан ли паспорт для этого ника ранее.
+      const { data: existingResident, error: lookupError } = await db
+        .from(RESIDENTS_TABLE)
+        .select('id,nickname')
+        .ilike('nickname', nickname)
+        .limit(1);
+
+      if (lookupError) throw lookupError;
+
+      if (existingResident && existingResident.length) {
+        setJoinResult(
+          'Для этого Minecraft-ника паспорт жителя уже существует. Если это твой аккаунт, обратись к администрации.',
+          true
+        );
+        return;
+      }
+
       const { error } = await db
-        .from(APPLICATIONS_TABLE)
+        .from(RESIDENTS_TABLE)
         .insert({
-          minecraft_nickname: nickname,
-          telegram: telegram || null,
-          message: applicationMessage || null,
-          status: 'pending',
-          application_type: 'join'
+          nickname,
+          role: 'Житель',
+          description: applicationMessage || 'Новый житель города LUX.',
+          is_active: true
         });
 
       if (error) throw error;
 
       setJoinResult(
-        'Заявка отправлена! ✦ Она поступит администрации LUX. Профиль появится в каталоге после одобрения.',
+        'Добро пожаловать в LUX! ✦ Твой паспорт жителя создан.',
         true
       );
 
       joinForm.reset();
+      await loadResidents();
 
     } catch (error) {
       console.error('LUX join:', error);
