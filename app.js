@@ -86,6 +86,7 @@
         z-index: 1000;
         contain: layout style;
       }
+
       .lux-snowflake {
         position: absolute;
         top: -35px;
@@ -100,26 +101,73 @@
         animation-timing-function: linear;
         animation-iteration-count: infinite;
       }
+
       @keyframes luxSnowFall {
-        0% { transform: translate3d(0, -40px, 0) rotate(0deg); }
-        50% { transform: translate3d(35px, 50vh, 0) rotate(180deg); }
-        100% { transform: translate3d(-20px, 110vh, 0) rotate(360deg); }
+        0% {
+          transform: translate3d(0, -40px, 0) rotate(0deg);
+        }
+
+        50% {
+          transform: translate3d(35px, 50vh, 0) rotate(180deg);
+        }
+
+        100% {
+          transform: translate3d(-20px, 110vh, 0) rotate(360deg);
+        }
       }
+
       .lux-winter-decor {
-        text-align: center; color: #d7edff; font-size: 13px;
-        letter-spacing: 2px; opacity: .9; margin: 12px 0;
+        text-align: center;
+        color: #d7edff;
+        font-size: 13px;
+        letter-spacing: 2px;
+        opacity: .9;
+        margin: 12px 0;
       }
+
       .lux-winter-label {
-        display: inline-block; padding: 6px 12px;
-        border: 1px solid rgba(180,220,255,.25); border-radius: 20px;
-        background: rgba(130,180,255,.08); color: #d8edff; font-size: 12px;
+        display: inline-block;
+        padding: 6px 12px;
+        border: 1px solid rgba(180,220,255,.25);
+        border-radius: 20px;
+        background: rgba(130,180,255,.08);
+        color: #d8edff;
+        font-size: 12px;
       }
-      .top, footer { position: relative; }
-      .logo span { color: #a9dcff; text-shadow: 0 0 12px #80caff; }
-      .glass { border-color: rgba(180,220,255,.17); }
-      .silver { transition: transform .2s ease, box-shadow .2s ease; }
-      .silver:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(110,190,255,.15); }
-      @media (prefers-reduced-motion: reduce) { .lux-snowflake { animation: none !important; display: none; } .silver { transition: none; } }
+
+      .top,
+      footer {
+        position: relative;
+      }
+
+      .logo span {
+        color: #a9dcff;
+        text-shadow: 0 0 12px #80caff;
+      }
+
+      .glass {
+        border-color: rgba(180,220,255,.17);
+      }
+
+      .silver {
+        transition: transform .2s ease, box-shadow .2s ease;
+      }
+
+      .silver:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(110,190,255,.15);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .lux-snowflake {
+          animation: none !important;
+          display: none;
+        }
+
+        .silver {
+          transition: none;
+        }
+      }
     `;
 
     document.head.appendChild(style);
@@ -151,11 +199,13 @@
       const flake = document.createElement('span');
 
       flake.className = 'lux-snowflake';
+
       flake.textContent = ['❄', '❅', '❆'][
         Math.floor(Math.random() * 3)
       ];
 
       flake.style.left = Math.random() * 100 + '%';
+
       flake.style.fontSize =
         (8 + Math.random() * 12) + 'px';
 
@@ -232,7 +282,6 @@
 
   document.addEventListener('click', (event) => {
     if (!nav || !menuBtn) return;
-
     if (!nav.classList.contains('show')) return;
 
     if (
@@ -296,6 +345,18 @@
     }
 
     return date.toLocaleDateString('ru-RU');
+  }
+
+  function getFormValue(form, names) {
+    for (const name of names) {
+      const field = form?.elements?.namedItem(name);
+
+      if (field && typeof field.value === 'string') {
+        return field.value.trim();
+      }
+    }
+
+    return '';
   }
 
   // ==========================================
@@ -432,9 +493,7 @@
 
     const { data, error } = await db
       .from(RESIDENTS_TABLE)
-      .select(
-        'id,nickname,role,description,avatar_url,created_at,is_active'
-      )
+      .select('*')
       .eq('is_active', true)
       .order('created_at', {
         ascending: true
@@ -501,6 +560,20 @@
         </div>
       `;
 
+    const contacts = [
+      resident.discord
+        ? `<p><b>Discord:</b><br>${escapeHTML(resident.discord)}</p>`
+        : '',
+
+      resident.vk
+        ? `<p><b>VK:</b><br>${escapeHTML(resident.vk)}</p>`
+        : '',
+
+      resident.telegram
+        ? `<p><b>Telegram:</b><br>${escapeHTML(resident.telegram)}</p>`
+        : ''
+    ].filter(Boolean).join('');
+
     modal.innerHTML = `
       <div
         class="luxPassportOverlay"
@@ -541,6 +614,8 @@
               resident.description || 'Не указано'
             )}
           </p>
+
+          ${contacts}
 
           <p>
             <b>Дата регистрации:</b><br>
@@ -613,14 +688,30 @@
       return;
     }
 
-    const nickname =
-      joinForm.elements.nickname.value.trim();
+    const nickname = getFormValue(
+      joinForm,
+      ['nickname', 'minecraft_nickname']
+    );
 
-    const telegram =
-      joinForm.elements.telegram.value.trim();
+    const discord = getFormValue(
+      joinForm,
+      ['discord']
+    );
 
-    const applicationMessage =
-      joinForm.elements.message.value.trim();
+    const vk = getFormValue(
+      joinForm,
+      ['vk']
+    );
+
+    const telegram = getFormValue(
+      joinForm,
+      ['telegram']
+    );
+
+    const applicationMessage = getFormValue(
+      joinForm,
+      ['message', 'about', 'description']
+    );
 
     if (!nickname || nickname.length > 32) {
       setJoinResult(
@@ -636,11 +727,11 @@
 
     if (button) {
       button.disabled = true;
-      button.textContent = 'Отправляем...';
+      button.dataset.originalText = button.textContent;
+      button.textContent = 'Создаём паспорт...';
     }
 
     try {
-      // Проверяем, не создан ли паспорт для этого ника ранее.
       const { data: existingResident, error: lookupError } = await db
         .from(RESIDENTS_TABLE)
         .select('id,nickname')
@@ -652,21 +743,31 @@
       if (existingResident && existingResident.length) {
         setJoinResult(
           'Для этого Minecraft-ника паспорт жителя уже существует. Если это твой аккаунт, обратись к администрации.',
-          true
+          false
         );
+
         return;
       }
 
-      const { error } = await db
-        .from(RESIDENTS_TABLE)
-        .insert({
-          nickname,
-          role: 'Житель',
-          description: applicationMessage || 'Новый житель города LUX.',
-          is_active: true
-        });
+      const residentPayload = {
+        nickname,
+        role: 'Житель',
+        description:
+          applicationMessage || 'Новый житель города LUX.',
+        is_active: true
+      };
 
-      if (error) throw error;
+      if (discord) residentPayload.discord = discord;
+      if (vk) residentPayload.vk = vk;
+      if (telegram) residentPayload.telegram = telegram;
+
+      const { data: createdResident, error: insertError } = await db
+        .from(RESIDENTS_TABLE)
+        .insert(residentPayload)
+        .select('*')
+        .single();
+
+      if (insertError) throw insertError;
 
       setJoinResult(
         'Добро пожаловать в LUX! ✦ Твой паспорт жителя создан.',
@@ -674,20 +775,27 @@
       );
 
       joinForm.reset();
-      await loadResidents();
+
+      if (createdResident) {
+        residents.push(createdResident);
+        filterResidents();
+      } else {
+        await loadResidents();
+      }
 
     } catch (error) {
       console.error('LUX join:', error);
 
       setJoinResult(
-        'Не удалось отправить заявку: ' +
+        'Не удалось создать паспорт: ' +
         (error.message || 'неизвестная ошибка')
       );
 
     } finally {
       if (button) {
         button.disabled = false;
-        button.textContent = 'Отправить заявку';
+        button.textContent =
+          button.dataset.originalText || 'Отправить заявку';
       }
     }
   });
@@ -873,7 +981,7 @@
     }
 
     if (/вступ|попасть в город|стать жител/.test(q)) {
-      return 'Чтобы вступить в LUX, заполни форму в разделе «Вступить». Заявки отправляются администрации на рассмотрение.';
+      return 'Чтобы вступить в LUX, заполни форму в разделе «Вступить». После успешной отправки для тебя создаётся цифровой паспорт жителя.';
     }
 
     if (/телеграм|telegram|связаться|контакт/.test(q)) {
