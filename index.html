@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#070b16">
+
   <title>LUX — Luminous Urban Xperience</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +23,9 @@
       --cyan: #65e2ff;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     html {
       scroll-behavior: smooth;
@@ -40,7 +43,10 @@
       overflow-x: hidden;
     }
 
-    a { color: inherit; text-decoration: none; }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
     .background-glow {
       position: fixed;
@@ -65,7 +71,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(7, 11, 22, .78);
+      background: rgba(7, 11, 22, .9);
       backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--line);
     }
@@ -85,7 +91,9 @@
       color: white;
     }
 
-    .logo span { color: var(--blue); }
+    .logo span {
+      color: var(--blue);
+    }
 
     nav {
       display: flex;
@@ -99,7 +107,9 @@
       transition: color .2s;
     }
 
-    nav a:hover { color: white; }
+    nav a:hover {
+      color: white;
+    }
 
     .menu-button {
       display: none;
@@ -108,6 +118,7 @@
       color: white;
       border-radius: 10px;
       padding: 10px 14px;
+      cursor: pointer;
     }
 
     .hero {
@@ -118,7 +129,9 @@
       padding: 100px 0;
     }
 
-    .hero-content { max-width: 760px; }
+    .hero-content {
+      max-width: 760px;
+    }
 
     .eyebrow {
       display: inline-flex;
@@ -170,7 +183,6 @@
       border-radius: 12px;
       font-size: 13px;
       font-weight: 700;
-      transition: .25s;
       cursor: pointer;
     }
 
@@ -222,18 +234,13 @@
     .glass {
       position: relative;
       overflow: hidden;
-      min-height: 220px;
+      min-height: 180px;
       padding: 27px;
       border: 1px solid var(--line);
       border-radius: 20px;
       background: var(--panel);
       backdrop-filter: blur(18px);
       box-shadow: 0 15px 50px #00000020;
-      transition: border-color .3s;
-    }
-
-    .glass:hover {
-      border-color: #78baff66;
     }
 
     .card-icon {
@@ -256,6 +263,21 @@
       color: var(--muted);
       font-size: 13px;
       line-height: 1.8;
+      white-space: pre-wrap;
+    }
+
+    .glass small {
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-block;
+      color: var(--cyan);
+      border: 1px solid #65e2ff33;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      margin-bottom: 12px;
     }
 
     .about {
@@ -281,7 +303,6 @@
       font-weight: 900;
       color: transparent;
       -webkit-text-stroke: 2px #8ccaff;
-      text-shadow: 0 0 60px #5bbaff55;
     }
 
     .about-text p {
@@ -325,12 +346,21 @@
       flex-wrap: wrap;
     }
 
-    [data-animate] {
-      opacity: 0;
+    /* СНЕГ */
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
     }
 
     @media (max-width: 760px) {
-      .menu-button { display: block; }
+      .menu-button {
+        display: block;
+      }
 
       nav {
         display: none;
@@ -344,42 +374,56 @@
         border-bottom: 1px solid var(--line);
       }
 
-      nav.open { display: flex; }
+      nav.open {
+        display: flex;
+      }
 
       .hero {
         min-height: 600px;
         padding: 80px 0;
       }
 
-      .hero h1 { letter-spacing: -4px; }
+      .hero h1 {
+        letter-spacing: -4px;
+      }
 
-      .grid { grid-template-columns: 1fr; }
+      .grid {
+        grid-template-columns: 1fr;
+      }
 
-      .about { grid-template-columns: 1fr; }
+      .about {
+        grid-template-columns: 1fr;
+      }
 
-      .section { padding: 65px 0; }
+      .section {
+        padding: 65px 0;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        scroll-behavior: auto !important;
-        animation-duration: .01ms !important;
-        transition-duration: .01ms !important;
+      html {
+        scroll-behavior: auto;
       }
-
-      [data-animate] { opacity: 1; }
     }
   </style>
 </head>
 
 <body>
+
   <div class="background-glow"></div>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
   <header>
     <div class="container header-inner">
+
       <a class="logo" href="#home">LU<span>X</span></a>
 
-      <button class="menu-button" id="menuButton" aria-label="Открыть меню">
+      <button
+        class="menu-button"
+        id="menuButton"
+        aria-label="Открыть меню"
+        aria-expanded="false"
+      >
         ☰
       </button>
 
@@ -391,41 +435,58 @@
         <a href="#games">Мини-игры</a>
         <a href="#join">Вступить</a>
       </nav>
+
     </div>
   </header>
 
   <main>
+
+    <!-- ГЛАВНЫЙ ЭКРАН -->
+
     <section class="hero container" id="home">
+
       <div class="hero-content">
-        <div class="eyebrow" data-animate>
+
+        <div class="eyebrow">
           ✦ Luminous Urban Xperience
         </div>
 
-        <h1 data-animate>
+        <h1>
           WELCOME<br>
           TO <span>LUX</span>
         </h1>
 
-        <p data-animate>
+        <p>
           LUX — это город, который развивается вместе с жителями.
           Исследуй инфраструктуру, участвуй в событиях и создавай
           собственную историю.
         </p>
 
-        <div class="actions" data-animate>
-          <a class="button button-primary" href="#about">Исследовать LUX</a>
-          <a class="button button-secondary" href="#join">Стать жителем</a>
+        <div class="actions">
+          <a class="button button-primary" href="#about">
+            Исследовать LUX
+          </a>
+
+          <a class="button button-secondary" href="#join">
+            Стать жителем
+          </a>
         </div>
+
       </div>
     </section>
 
+    <!-- О ПРОЕКТЕ -->
+
     <section class="section container" id="about">
+
       <div class="about">
-        <div class="about-panel" data-animate>
+
+        <div class="about-panel">
           <div class="about-symbol">LUX</div>
         </div>
 
-        <div class="about-text" data-animate>
+        <div class="about-text">
+
           <div class="section-heading">
             <small>О проекте</small>
             <h2>Больше, чем просто город</h2>
@@ -436,107 +497,89 @@
             Здесь можно развивать город, знакомиться с жителями,
             участвовать в мини-играх и влиять на будущее проекта.
           </p>
+
         </div>
       </div>
     </section>
 
+    <!-- НОВОСТИ -->
+
     <section class="section container" id="news">
-      <div class="section-heading" data-animate>
+
+      <div class="section-heading">
         <small>01 / Новости</small>
         <h2>Последние события</h2>
         <p>Объявления, события и важная информация города.</p>
       </div>
 
-      <div class="grid">
-        <article class="glass" data-animate>
-          <div class="card-icon">📰</div>
-          <h3>Новости LUX</h3>
-          <p>Здесь будут отображаться последние публикации проекта.</p>
-        </article>
-
-        <article class="glass" data-animate>
-          <div class="card-icon">✦</div>
-          <h3>Объявления</h3>
-          <p>Важные сообщения и новости для всех жителей.</p>
-        </article>
-
-        <article class="glass" data-animate>
-          <div class="card-icon">📅</div>
-          <h3>События</h3>
-          <p>Информация о предстоящих городских мероприятиях.</p>
+      <div class="grid" id="newsGeneral">
+        <article class="glass">
+          <h3>Загружаем новости...</h3>
         </article>
       </div>
+
     </section>
 
+    <!-- ИНФРАСТРУКТУРА -->
+
     <section class="section container" id="infrastructure">
-      <div class="section-heading" data-animate>
+
+      <div class="section-heading">
         <small>02 / Инфраструктура</small>
         <h2>Городская инфраструктура</h2>
         <p>Изменения зданий, дорог, рынка и других городских объектов.</p>
       </div>
 
-      <div class="grid">
-        <article class="glass" data-animate>
-          <div class="card-icon">🏛️</div>
-          <h3>Здания</h3>
-          <p>Новые постройки и развитие городских пространств.</p>
-        </article>
-
-        <article class="glass" data-animate>
-          <div class="card-icon">🛣️</div>
-          <h3>Дороги</h3>
-          <p>Городские маршруты, улицы и транспортная система.</p>
-        </article>
-
-        <article class="glass" data-animate>
-          <div class="card-icon">🏪</div>
-          <h3>Рынок</h3>
-          <p>Торговля, магазины и экономическая жизнь города.</p>
+      <div class="grid" id="newsInfrastructure">
+        <article class="glass">
+          <h3>Загружаем публикации...</h3>
         </article>
       </div>
+
     </section>
 
+    <!-- МИНИ-ИГРЫ -->
+
     <section class="section container" id="games">
-      <div class="section-heading" data-animate>
+
+      <div class="section-heading">
         <small>03 / Мини-игры</small>
         <h2>Время играть</h2>
         <p>Анонсы, результаты и события мини-игр LUX.</p>
       </div>
 
-      <div class="grid">
-        <article class="glass" data-animate>
-          <div class="card-icon">🎮</div>
-          <h3>Мини-игры</h3>
-          <p>Развлекательные активности для жителей города.</p>
-        </article>
-
-        <article class="glass" data-animate>
-          <div class="card-icon">🏆</div>
-          <h3>Соревнования</h3>
-          <p>Испытай свои навыки и участвуй в событиях.</p>
-        </article>
-
-        <article class="glass" data-animate>
-          <div class="card-icon">⭐</div>
-          <h3>Результаты</h3>
-          <p>Новости о прошедших играх и достижениях участников.</p>
+      <div class="grid" id="newsGames">
+        <article class="glass">
+          <h3>Загружаем публикации...</h3>
         </article>
       </div>
+
     </section>
 
+    <!-- ВСТУПЛЕНИЕ -->
+
     <section class="section container" id="join">
-      <div class="join-panel" data-animate>
+
+      <div class="join-panel">
+
         <h2>Стань частью LUX</h2>
+
         <p>
           Присоединяйся к городскому сообществу, участвуй в развитии
           проекта и создавай новые истории вместе с нами.
         </p>
+
         <a class="button button-primary" href="application.html">
           Подать заявку
         </a>
+
       </div>
+
     </section>
+
   </main>
+
+  <!-- ПОДВАЛ -->
 
   <footer>
     <div class="container footer-inner">
@@ -545,102 +588,157 @@
     </div>
   </footer>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+  <!-- SUPABASE -->
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <!-- ЗАГРУЗКА НОВОСТЕЙ -->
+
+  <script src="lux.news.js"></script>
+
+  <!-- МОБИЛЬНОЕ МЕНЮ И СНЕГ -->
 
   <script>
     (() => {
+      'use strict';
+
       const menuButton = document.getElementById('menuButton');
       const navigation = document.getElementById('navigation');
 
       menuButton.addEventListener('click', () => {
-        navigation.classList.toggle('open');
+        const opened = navigation.classList.toggle('open');
+        menuButton.setAttribute('aria-expanded', String(opened));
       });
 
       navigation.querySelectorAll('a').forEach(link => {
         link.addEventListener('click', () => {
           navigation.classList.remove('open');
+          menuButton.setAttribute('aria-expanded', 'false');
         });
       });
+
+      // СНЕГ: независимая лёгкая анимация на Canvas
+
+      const canvas = document.getElementById('snowCanvas');
+      const ctx = canvas.getContext('2d');
 
       const reduceMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)'
       ).matches;
 
-      if (reduceMotion || !window.anime) {
-        document.querySelectorAll('[data-animate]').forEach(element => {
-          element.style.opacity = '1';
-        });
-        return;
+      let width = 0;
+      let height = 0;
+      let flakes = [];
+      let animationFrame = null;
+
+      function resizeCanvas() {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+
+        width = window.innerWidth;
+        height = window.innerHeight;
+
+        canvas.width = width * ratio;
+        canvas.height = height * ratio;
+
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+        createFlakes();
+        drawSnow();
       }
 
-      // Анимация первого экрана
-      anime({
-        targets: '.hero [data-animate]',
-        opacity: [0, 1],
-        translateY: [35, 0],
-        delay: anime.stagger(180),
-        duration: 1100,
-        easing: 'easeOutExpo'
-      });
+      function createFlakes() {
+        const count = Math.min(
+          Math.floor(width / 7),
+          150
+        );
 
-      // Появление блоков при прокрутке
-      const observer = new IntersectionObserver((entries, obs) => {
-        entries.forEach(entry => {
-          if (!entry.isIntersecting) return;
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          radius: Math.random() * 2.2 + 0.6,
+          speed: Math.random() * 0.8 + 0.3,
+          drift: Math.random() * 0.5 - 0.25,
+          opacity: Math.random() * 0.55 + 0.25
+        }));
+      }
 
-          anime({
-            targets: entry.target,
-            opacity: [0, 1],
-            translateY: [35, 0],
-            duration: 850,
-            easing: 'easeOutExpo'
-          });
+      function drawSnow() {
+        ctx.clearRect(0, 0, width, height);
 
-          obs.unobserve(entry.target);
+        flakes.forEach(flake => {
+          ctx.beginPath();
+
+          ctx.arc(
+            flake.x,
+            flake.y,
+            flake.radius,
+            0,
+            Math.PI * 2
+          );
+
+          ctx.fillStyle = `rgba(220,240,255,${flake.opacity})`;
+          ctx.fill();
+
         });
-      }, { threshold: 0.14 });
+      }
 
-      document.querySelectorAll(
-        'main section:not(.hero) [data-animate], .glass'
-      ).forEach(element => {
-        observer.observe(element);
-      });
+      function animateSnow() {
+        ctx.clearRect(0, 0, width, height);
 
-      // Эффект наведения на карточки
-      document.querySelectorAll('.glass').forEach(card => {
-        card.addEventListener('mouseenter', () => {
-          anime.remove(card);
-          anime({
-            targets: card,
-            translateY: -7,
-            scale: 1.015,
-            duration: 280,
-            easing: 'easeOutQuad'
-          });
+        flakes.forEach(flake => {
+          flake.y += flake.speed;
+          flake.x += flake.drift;
+
+          if (flake.y > height + 5) {
+            flake.y = -5;
+            flake.x = Math.random() * width;
+          }
+
+          if (flake.x > width + 5) flake.x = -5;
+          if (flake.x < -5) flake.x = width + 5;
+
+          ctx.beginPath();
+
+          ctx.arc(
+            flake.x,
+            flake.y,
+            flake.radius,
+            0,
+            Math.PI * 2
+          );
+
+          ctx.fillStyle = `rgba(220,240,255,${flake.opacity})`;
+          ctx.fill();
         });
 
-        card.addEventListener('mouseleave', () => {
-          anime.remove(card);
-          anime({
-            targets: card,
-            translateY: 0,
-            scale: 1,
-            duration: 350,
-            easing: 'easeOutQuad'
-          });
-        });
+        animationFrame = requestAnimationFrame(animateSnow);
+      }
+
+      resizeCanvas();
+
+      if (!reduceMotion) {
+        animateSnow();
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (animationFrame) {
+            cancelAnimationFrame(animationFrame);
+            animationFrame = null;
+          }
+        } else if (!reduceMotion && !animationFrame) {
+          animateSnow();
+        }
       });
 
-      // Плавное свечение логотипа
-      anime({
-        targets: '.logo span',
-        opacity: [.55, 1],
-        duration: 1800,
-        direction: 'alternate',
-        loop: true,
-        easing: 'easeInOutSine'
-      });
     })();
   </script>
+
 </body>
 </html>
