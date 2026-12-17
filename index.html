@@ -3,804 +3,644 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#070b16">
-  <meta name="description" content="LUX — уютный Minecraft-город на сервере AnMine PE.">
   <title>LUX — Luminous Urban Xperience</title>
-  <link rel="stylesheet" href="style.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --winter-gold: #f4d58b;
-      --winter-ice: #dff3ff;
+      --bg: #070b16;
+      --panel: rgba(17, 28, 49, .72);
+      --line: rgba(151, 197, 255, .15);
+      --text: #eef5ff;
+      --muted: #91a5c2;
+      --blue: #78baff;
+      --cyan: #65e2ff;
     }
 
-    body { position: relative; }
+    * { box-sizing: border-box; }
 
-    #luxSnow {
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 90px;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 15% 10%, #183c6b55, transparent 35%),
+        radial-gradient(ellipse at 85% 45%, #174b6650, transparent 35%),
+        var(--bg);
+      font-family: Inter, sans-serif;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .background-glow {
       position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 15;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: #328dff;
+      filter: blur(150px);
+      opacity: .12;
       pointer-events: none;
+      z-index: -1;
+      top: 20%;
+      left: -180px;
     }
 
-    .winter-garland {
-      position: absolute;
-      top: 69px;
-      left: 0;
-      right: 0;
-      height: 12px;
-      z-index: 9;
-      pointer-events: none;
-      opacity: .9;
-      background: radial-gradient(
-        circle at 8px 6px,
-        #f6d88c 0 2px,
-        transparent 3px
-      ) 0 0/42px 12px repeat-x;
-      filter: drop-shadow(0 0 5px #f4d58b);
+    .container {
+      width: min(1120px, calc(100% - 40px));
+      margin: auto;
     }
 
-    .winter-badge {
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(7, 11, 22, .78);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .header-inner {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 25px;
+    }
+
+    .logo {
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: 5px;
+      color: white;
+    }
+
+    .logo span { color: var(--blue); }
+
+    nav {
+      display: flex;
+      gap: 25px;
+      align-items: center;
+    }
+
+    nav a {
+      color: var(--muted);
+      font-size: 13px;
+      transition: color .2s;
+    }
+
+    nav a:hover { color: white; }
+
+    .menu-button {
+      display: none;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: white;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .hero {
+      min-height: 690px;
+      display: flex;
+      align-items: center;
+      position: relative;
+      padding: 100px 0;
+    }
+
+    .hero-content { max-width: 760px; }
+
+    .eyebrow {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      margin-bottom: 14px;
-      padding: 7px 12px;
-      border: 1px solid #f4d58b66;
+      gap: 9px;
+      color: var(--cyan);
+      border: 1px solid #65e2ff44;
+      background: #65e2ff0c;
       border-radius: 30px;
-      color: #f8e5b7;
-      background: #f4d58b12;
-      font-size: 12px;
-      letter-spacing: .04em;
+      padding: 9px 15px;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
     }
 
-    .winter-badge span { color: var(--winter-gold); }
-
-    .hero { position: relative; }
-
-    .hero:after {
-      content: '❄';
-      position: absolute;
-      right: 5%;
-      top: 13%;
-      color: #dff3ff35;
-      font-size: clamp(90px,18vw,190px);
-      pointer-events: none;
-      animation: winterDrift 8s ease-in-out infinite;
+    .hero h1 {
+      margin: 28px 0 18px;
+      font-size: clamp(58px, 10vw, 112px);
+      line-height: .95;
+      letter-spacing: -7px;
+      font-weight: 900;
     }
 
-    .orb {
-      border-color: #f4d58b77;
-      box-shadow:
-        0 0 55px #4c91e955,
-        0 0 24px #f4d58b20,
-        inset 0 0 50px #5a9be633;
+    .hero h1 span {
+      color: transparent;
+      -webkit-text-stroke: 1px var(--blue);
     }
 
-    .orb span,
-    .top .logo span,
-    footer .logo span {
-      color: var(--winter-gold);
+    .hero p {
+      max-width: 570px;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.8;
     }
 
-    .winter-note {
-      color: #f2dfb5 !important;
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 13px;
+      margin-top: 35px;
+    }
+
+    .button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 48px;
+      padding: 0 23px;
+      border-radius: 12px;
       font-size: 13px;
-      margin-top: 15px;
+      font-weight: 700;
+      transition: .25s;
+      cursor: pointer;
     }
 
-    .winter-note span { color: var(--winter-gold); }
-
-    .silver:hover {
-      box-shadow: 0 0 20px #c5e7ff40;
+    .button-primary {
+      color: #07111f;
+      background: linear-gradient(120deg, #9bd1ff, #5de0ff);
+      box-shadow: 0 0 35px #55baff35;
     }
 
-    /* КОМПАКТНЫЕ КАРТОЧКИ АДМИНИСТРАЦИИ */
-
-    .residentsFounders {
-      margin-bottom: 25px;
+    .button-secondary {
+      color: white;
+      border: 1px solid var(--line);
+      background: #ffffff08;
     }
 
-    .residentsFounders .cards {
+    .section {
+      padding: 90px 0;
+    }
+
+    .section-heading {
+      margin-bottom: 35px;
+    }
+
+    .section-heading small {
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      font-size: 10px;
+    }
+
+    .section-heading h2 {
+      font-size: clamp(32px, 5vw, 48px);
+      margin: 12px 0;
+      letter-spacing: -2px;
+    }
+
+    .section-heading p {
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 580px;
+    }
+
+    .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 220px));
-      justify-content: start;
-      gap: 12px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
     }
 
-    .residentsFounders .residentCard {
-      padding: 12px !important;
-      min-height: auto;
-      text-align: center;
+    .glass {
+      position: relative;
+      overflow: hidden;
+      min-height: 220px;
+      padding: 27px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 15px 50px #00000020;
+      transition: border-color .3s;
     }
 
-    .residentsFounders .residentAvatar {
-      width: 48px !important;
-      height: 48px !important;
-      font-size: 19px !important;
-      margin: 0 auto 8px;
+    .glass:hover {
+      border-color: #78baff66;
     }
 
-    .residentsFounders .residentCard h3 {
-      font-size: 15px;
-      margin: 5px 0;
-    }
-
-    .residentsFounders .residentCard p {
-      font-size: 12px;
-      margin: 3px 0;
-    }
-
-    /* КАТАЛОГ ЖИТЕЛЕЙ */
-
-    .lux-resident-controls {
+    .card-icon {
+      width: 48px;
+      height: 48px;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin: 18px 0;
-      max-width: 650px;
+      place-items: center;
+      border-radius: 14px;
+      background: #78baff16;
+      font-size: 23px;
+      margin-bottom: 24px;
     }
 
-    .lux-resident-controls input,
-    .lux-resident-controls select {
-      min-height: 46px;
-      padding: 10px 14px;
-      font-size: 15px;
-      box-sizing: border-box;
-      border: 1px solid #526b91;
-      border-radius: 10px;
-      background: #080f1e;
-      color: #eef4ff;
-      width: 100%;
+    .glass h3 {
+      margin: 0 0 12px;
+      font-size: 19px;
     }
 
-    #residentsList {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 14px;
+    .glass p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
     }
 
-    #residentsList > .glass { min-width: 0; }
-
-    /* ОБЩИЙ БЛОК ЗАЯВОК */
-
-    .luxApplications {
-      max-width: 720px;
-      margin: 0 auto;
-    }
-
-    .luxApplicationTabs {
+    .about {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 20px;
+      gap: 35px;
+      align-items: center;
     }
 
-    .luxApplicationTab {
-      min-height: 46px;
-      padding: 10px;
-      border: 1px solid #526b91;
-      border-radius: 11px;
-      background: #0c1628;
-      color: #dceaff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: .2s;
+    .about-panel {
+      min-height: 300px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 25px;
+      background:
+        radial-gradient(circle, #338aff30, transparent 65%),
+        var(--panel);
     }
 
-    .luxApplicationTab.active {
-      background: #243d60;
-      border-color: var(--winter-gold);
-      color: #ffe6ad;
-      box-shadow: 0 0 15px #f4d58b20;
+    .about-symbol {
+      font-size: 130px;
+      font-weight: 900;
+      color: transparent;
+      -webkit-text-stroke: 2px #8ccaff;
+      text-shadow: 0 0 60px #5bbaff55;
     }
 
-    .luxApplicationPanel[hidden] {
-      display: none !important;
+    .about-text p {
+      color: var(--muted);
+      line-height: 1.9;
     }
 
-    .luxApplicationPanel {
-      animation: luxFade .2s ease;
+    .join-panel {
+      padding: 55px 30px;
+      text-align: center;
+      border: 1px solid #78baff33;
+      border-radius: 25px;
+      background:
+        radial-gradient(ellipse at top, #2774b733, transparent 65%),
+        var(--panel);
     }
 
-    @keyframes luxFade {
-      from { opacity: 0; transform: translateY(5px); }
-      to { opacity: 1; transform: translateY(0); }
+    .join-panel h2 {
+      font-size: clamp(30px, 5vw, 48px);
+      margin: 0 0 15px;
     }
 
-    /* УМЕНЬШЕННОЕ ПОЛЕ ДОЛЖНОСТИ */
-
-    #vacancyForm select[name="position"] {
-      min-height: 43px !important;
-      height: 43px;
-      padding: 8px 12px !important;
-      font-size: 15px !important;
-      font-weight: 500 !important;
-      border-radius: 10px;
-      box-sizing: border-box;
+    .join-panel p {
+      color: var(--muted);
+      margin: 0 auto 25px;
+      max-width: 560px;
+      line-height: 1.7;
     }
 
-    #vacancyForm select[name="position"] option {
-      font-size: 15px;
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 35px 0;
+      color: var(--muted);
+      font-size: 12px;
     }
 
-    .footerAdminLink { white-space: nowrap; }
-
-    .message {
-      padding: 10px 12px;
-      border-radius: 13px;
-      background: #172844;
-      margin: 8px 0;
-      max-width: 90%;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      font-size: 14px;
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
     }
 
-    .userMessage {
-      margin-left: auto;
-      background: #29456e;
+    [data-animate] {
+      opacity: 0;
     }
 
-    .aiMessage { margin-right: auto; }
+    @media (max-width: 760px) {
+      .menu-button { display: block; }
 
-    @keyframes winterDrift {
-      0%,100% { transform: translateY(0) rotate(0); }
-      50% { transform: translateY(18px) rotate(14deg); }
-    }
-
-    @media(max-width:600px) {
-      .lux-resident-controls { grid-template-columns: 1fr; }
-
-      .luxApplicationTabs { gap: 7px; }
-
-      .luxApplicationTab {
-        font-size: 12px;
-        padding: 9px 5px;
+      nav {
+        display: none;
+        position: absolute;
+        top: 76px;
+        left: 0;
+        right: 0;
+        padding: 20px;
+        flex-direction: column;
+        background: #0b1222;
+        border-bottom: 1px solid var(--line);
       }
 
-      .residentsFounders .cards {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
+      nav.open { display: flex; }
 
-    @media(max-width:760px) {
-      .hero:after {
-        right: 3%;
-        top: 5%;
-        font-size: 90px;
-        opacity: .55;
+      .hero {
+        min-height: 600px;
+        padding: 80px 0;
       }
 
-      .winter-garland { top: 69px; }
+      .hero h1 { letter-spacing: -4px; }
+
+      .grid { grid-template-columns: 1fr; }
+
+      .about { grid-template-columns: 1fr; }
+
+      .section { padding: 65px 0; }
     }
 
-    @media(prefers-reduced-motion:reduce) {
-      .hero:after { animation: none; }
-      html { scroll-behavior: auto; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+
+      [data-animate] { opacity: 1; }
     }
   </style>
 </head>
 
 <body>
+  <div class="background-glow"></div>
 
-<canvas id="luxSnow" aria-hidden="true"></canvas>
-<div class="winter-garland" aria-hidden="true"></div>
+  <header>
+    <div class="container header-inner">
+      <a class="logo" href="#home">LU<span>X</span></a>
 
-<header class="top">
-  <a class="logo" href="#home">LUX<span>✦</span></a>
-
-  <button class="menu" id="menuBtn"
-    aria-label="Открыть меню"
-    aria-expanded="false">☰</button>
-
-  <nav id="nav">
-    <a href="#about">О городе 🏙️</a>
-    <a href="#news">Новости 📰</a>
-    <a href="#map">Карта 🗺️</a>
-    <a href="#residents">Жители 🏘️</a>
-    <a href="#join">Вступить 🤝</a>
-    <a href="#ai">LUX AI 🤖</a>
-  </nav>
-</header>
-
-<main id="home">
-
-  <!-- ГЛАВНЫЙ ЭКРАН -->
-
-  <section class="hero">
-    <div class="heroText">
-      <div class="winter-badge">
-        <span>✦</span>
-        ЗИМА В LUX · NEW YEAR 2027
-        <span>✦</span>
-      </div>
-
-      <small>LUMINOUS URBAN XPERIENCE</small>
-
-      <h1>ГОРОД,<br><em>КОТОРЫЙ СИЯЕТ</em></h1>
-
-      <p>
-        Добро пожаловать в LUX — уютный Minecraft-город
-        на сервере AnMine PE.
-      </p>
-
-      <p class="winter-note">
-        ❄ Пусть эта зима будет наполнена новыми постройками и событиями!
-      </p>
-
-      <div class="heroActions">
-        <a class="silver" href="#about">Исследовать LUX</a>
-        <a class="silver secondarySilver" href="#join">Вступить в LUX</a>
-      </div>
-    </div>
-
-    <div class="orb">LUX<span>✦</span></div>
-  </section>
-
-  <!-- О ГОРОДЕ -->
-
-  <section id="about">
-    <div class="heading">
-      <small>01 / О ГОРОДЕ</small>
-      <h2>О городе LUX 🏙️</h2>
-    </div>
-
-    <div class="cards">
-      <article class="glass">
-        <h3>История 📰</h3>
-        <p>
-          LUX — небольшой город на сервере AnMine PE Владуса.
-          Раньше он был небольшим магазином, но со временем
-          вырос в город. Идея создания появилась весной 2026 года
-          по предложению GienaSergo01.
-        </p>
-      </article>
-
-      <article class="glass">
-        <h3>Основатели 👑</h3>
-        <p>
-          <b>GienaSergo01</b><br>
-          <b>XXOmegaRavenXX</b><br>
-          Основатели и главные администраторы города.
-        </p>
-      </article>
-
-      <article class="glass">
-        <h3>Инфраструктура 🏛️</h3>
-        <p>
-          Жилые дома высотой 2–3 этажа, небольшой рынок,
-          различные магазины, здание администрации
-          и ресторан быстрого питания «Вкусно — и точка».
-        </p>
-      </article>
-    </div>
-  </section>
-
-  <!-- НОВОСТИ -->
-
-  <section id="news">
-    <div class="heading">
-      <small>02 / СОБЫТИЯ</small>
-      <h2>Новости города 📰</h2>
-    </div>
-
-    <div class="newsCategory">
-      <h3>Новости 📰</h3>
-      <div class="cards" id="newsGeneral">
-        <article class="glass">
-          <p>Загружаем новости...</p>
-        </article>
-      </div>
-    </div>
-
-    <div class="newsCategory">
-      <h3>Инфраструктура 🏛️</h3>
-      <div class="cards" id="newsInfrastructure">
-        <article class="glass">
-          <p>Загружаем публикации...</p>
-        </article>
-      </div>
-    </div>
-
-    <div class="newsCategory">
-      <h3>Мини-игры 🎮</h3>
-      <div class="cards" id="newsGames">
-        <article class="glass">
-          <p>Загружаем публикации...</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- КАРТА -->
-
-  <section id="map">
-    <div class="heading">
-      <small>03 / НАВИГАЦИЯ</small>
-      <h2>Карта города 🗺️</h2>
-    </div>
-
-    <div class="glass map">
-      <div class="mapIcon">⌖</div>
-      <h3>Карта города LUX</h3>
-      <p>Карта не точная!</p>
-
-      <img
-        id="luxCityMap"
-        src="images/lux-map.png"
-        alt="Карта города LUX"
-        style="width:100%;max-width:1000px;border-radius:15px;margin-top:15px"
-        onerror="this.style.display='none'"
-      >
-    </div>
-  </section>
-
-  <!-- ЖИТЕЛИ -->
-
-  <section id="residents">
-    <div class="heading">
-      <small>04 / СООБЩЕСТВО</small>
-      <h2>Жители LUX 🏘️</h2>
-      <p>Люди, которые создают историю нашего города.</p>
-    </div>
-
-    <div class="residentsFounders">
-      <h3>Основатели и администрация 👑</h3>
-
-      <div class="cards">
-
-        <article class="glass residentCard">
-          <div class="residentAvatar">G</div>
-          <h3>GienaSergo01</h3>
-          <p>Мэр LUX</p>
-        </article>
-
-        <article class="glass residentCard">
-          <div class="residentAvatar">X</div>
-          <h3>XXOmegaRavenXX</h3>
-          <p>Зам.мэра LUX</p>
-        </article>
-
-      </div>
-    </div>
-
-    <div class="residentsCatalog">
-      <h3>Каталог жителей 🪪</h3>
-      <p>Найди жителя и открой его цифровой паспорт.</p>
-
-      <div class="lux-resident-controls">
-        <input
-          id="residentSearch"
-          type="search"
-          placeholder="Поиск по Minecraft-нику..."
-          autocomplete="off"
-        >
-
-        <select id="residentRoleFilter">
-          <option value="">Все должности</option>
-          <option value="Зам.мэра">Зам.мэра</option>
-          <option value="Архитектор">Архитектор</option>
-          <option value="Полицейский">Полицейский</option>
-          <option value="Продавец">Продавец</option>
-          <option value="Житель">Житель</option>
-        </select>
-      </div>
-
-      <div id="residentsCount" class="lux-residents-count"></div>
-
-      <div id="residentsList">
-        <article class="glass">
-          <p>Загружаем каталог жителей...</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- ОБЩИЙ РАЗДЕЛ ЗАЯВОК -->
-
-  <section id="join">
-
-    <div class="heading">
-      <small>05 / ПРИСОЕДИНЯЙСЯ</small>
-      <h2>Заявки в LUX 🤝</h2>
-      <p>Выбери подходящий вариант и заполни форму.</p>
-    </div>
-
-    <div class="luxApplications">
-
-      <div class="luxApplicationTabs" role="tablist">
-
-        <button
-          type="button"
-          class="luxApplicationTab active"
-          id="cityTab"
-          role="tab"
-          aria-selected="true"
-          aria-controls="cityPanel">
-          🤝 Вступить в город
-        </button>
-
-        <button
-          type="button"
-          class="luxApplicationTab"
-          id="vacancyTab"
-          role="tab"
-          aria-selected="false"
-          aria-controls="vacancyPanel">
-          💼 Заявка на вакансию
-        </button>
-
-      </div>
-
-      <!-- ЗАЯВКА В ГОРОД -->
-
-      <div
-        class="luxApplicationPanel"
-        id="cityPanel"
-        role="tabpanel"
-        aria-labelledby="cityTab">
-
-        <form class="glass form" id="joinForm">
-
-          <h3>Заявка на вступление 🤝</h3>
-
-          <label>
-            Minecraft-ник *
-            <input
-              name="nickname"
-              required
-              maxlength="32"
-              autocomplete="off"
-              placeholder="Твой игровой ник"
-            >
-          </label>
-
-          <label>
-            Discord / VK / Telegram
-            <input
-              name="telegram"
-              maxlength="150"
-              autocomplete="off"
-              placeholder="Контакт для связи (необязательно)"
-            >
-          </label>
-
-          <label>
-            Расскажите о себе
-            <textarea
-              name="message"
-              rows="4"
-              maxlength="2000"
-              placeholder="Немного расскажи о себе (необязательно)"
-            ></textarea>
-          </label>
-
-          <button class="silver" type="submit">
-            Отправить заявку
-          </button>
-
-          <p class="hint">
-            После отправки заявки для тебя создаётся паспорт жителя LUX.
-          </p>
-
-          <p id="joinResult" class="result" aria-live="polite"></p>
-
-        </form>
-      </div>
-
-      <!-- ЗАЯВКА НА ВАКАНСИЮ -->
-
-      <div
-        class="luxApplicationPanel"
-        id="vacancyPanel"
-        role="tabpanel"
-        aria-labelledby="vacancyTab"
-        hidden>
-
-        <form class="glass form" id="vacancyForm">
-
-          <h3>Заявка на должность 💼</h3>
-
-          <label>
-            Minecraft-ник *
-            <input
-              name="nickname"
-              required
-              maxlength="32"
-              autocomplete="off"
-              placeholder="Твой игровой ник"
-            >
-          </label>
-
-          <label>
-            Discord / VK / Telegram *
-            <input
-              name="telegram"
-              required
-              maxlength="150"
-              autocomplete="off"
-              placeholder="Укажи контакт для связи"
-            >
-          </label>
-
-          <label>
-            Желаемая должность *
-            <select name="position" required>
-              <option value="" selected disabled>
-                Выбери должность
-              </option>
-              <option value="Архитектор">Архитектор</option>
-              <option value="Полицейский">Полицейский</option>
-              <option value="Продавец">Продавец</option>
-              <option value="Стажёр">Стажёр</option>
-              <option value="Администратор">Администратор</option>
-              <option value="Другая">Другая</option>
-            </select>
-          </label>
-
-          <label>
-            Почему именно вы? *
-            <textarea
-              name="message"
-              required
-              rows="4"
-              maxlength="2000"
-              placeholder="Расскажи о своих навыках, опыте и идеях"
-            ></textarea>
-          </label>
-
-          <button class="silver" type="submit">
-            Отправить заявку на вакансию
-          </button>
-
-          <p class="hint">
-            Решение по заявке примет администрация LUX.
-          </p>
-
-          <p id="vacancyResult" class="result" aria-live="polite"></p>
-
-        </form>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- LUX AI -->
-
-  <section id="ai">
-    <div class="heading">
-      <small>06 / ТВОЙ ПОМОЩНИК</small>
-      <h2>LUX AI 🤖</h2>
-      <p>Дружелюбный помощник города. SMART MODE · русский язык.</p>
-    </div>
-
-    <div class="glass aiPanel">
-      <div class="aiAvatar">✦</div>
-
-      <div>
-        <h3>Привет! Я LUX AI</h3>
-        <p>
-          Могу рассказать о городе и помочь
-          с базовыми вопросами Minecraft.
-        </p>
-      </div>
-
-      <button class="silver" id="openChat">
-        Открыть LUX AI
+      <button class="menu-button" id="menuButton" aria-label="Открыть меню">
+        ☰
       </button>
+
+      <nav id="navigation">
+        <a href="#home">Главная</a>
+        <a href="#about">О проекте</a>
+        <a href="#news">Новости</a>
+        <a href="#infrastructure">Инфраструктура</a>
+        <a href="#games">Мини-игры</a>
+        <a href="#join">Вступить</a>
+      </nav>
     </div>
-  </section>
+  </header>
 
-</main>
+  <main>
+    <section class="hero container" id="home">
+      <div class="hero-content">
+        <div class="eyebrow" data-animate>
+          ✦ Luminous Urban Xperience
+        </div>
 
-<!-- FOOTER -->
+        <h1 data-animate>
+          WELCOME<br>
+          TO <span>LUX</span>
+        </h1>
 
-<footer>
-  <a class="logo" href="#home">LUX<span>✦</span></a>
+        <p data-animate>
+          LUX — это город, который развивается вместе с жителями.
+          Исследуй инфраструктуру, участвуй в событиях и создавай
+          собственную историю.
+        </p>
 
-  <p>Luminous Urban Xperience · Minecraft · AnMine PE</p>
+        <div class="actions" data-animate>
+          <a class="button button-primary" href="#about">Исследовать LUX</a>
+          <a class="button button-secondary" href="#join">Стать жителем</a>
+        </div>
+      </div>
+    </section>
 
-  <a
-    href="https://t.me/SkyLUX110"
-    target="_blank"
-    rel="noopener">
-    Telegram LUX ↗
-  </a>
+    <section class="section container" id="about">
+      <div class="about">
+        <div class="about-panel" data-animate>
+          <div class="about-symbol">LUX</div>
+        </div>
 
-  <a class="silver footerAdminLink" href="admin.html">
-    ⚙ Админ-панель
-  </a>
-</footer>
+        <div class="about-text" data-animate>
+          <div class="section-heading">
+            <small>О проекте</small>
+            <h2>Больше, чем просто город</h2>
+          </div>
 
-<!-- ЧАТ LUX AI -->
+          <p>
+            LUX объединяет игроков, идеи и городские события.
+            Здесь можно развивать город, знакомиться с жителями,
+            участвовать в мини-играх и влиять на будущее проекта.
+          </p>
+        </div>
+      </div>
+    </section>
 
-<div class="chat" id="chat" aria-label="Чат LUX AI">
+    <section class="section container" id="news">
+      <div class="section-heading" data-animate>
+        <small>01 / Новости</small>
+        <h2>Последние события</h2>
+        <p>Объявления, события и важная информация города.</p>
+      </div>
 
-  <div class="chatTop">
-    <b>✦ LUX AI <small>SMART MODE</small></b>
+      <div class="grid">
+        <article class="glass" data-animate>
+          <div class="card-icon">📰</div>
+          <h3>Новости LUX</h3>
+          <p>Здесь будут отображаться последние публикации проекта.</p>
+        </article>
 
-    <div>
-      <button id="newChat" title="Новый чат">＋</button>
-      <button id="closeChat" title="Закрыть">×</button>
+        <article class="glass" data-animate>
+          <div class="card-icon">✦</div>
+          <h3>Объявления</h3>
+          <p>Важные сообщения и новости для всех жителей.</p>
+        </article>
+
+        <article class="glass" data-animate>
+          <div class="card-icon">📅</div>
+          <h3>События</h3>
+          <p>Информация о предстоящих городских мероприятиях.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section container" id="infrastructure">
+      <div class="section-heading" data-animate>
+        <small>02 / Инфраструктура</small>
+        <h2>Городская инфраструктура</h2>
+        <p>Изменения зданий, дорог, рынка и других городских объектов.</p>
+      </div>
+
+      <div class="grid">
+        <article class="glass" data-animate>
+          <div class="card-icon">🏛️</div>
+          <h3>Здания</h3>
+          <p>Новые постройки и развитие городских пространств.</p>
+        </article>
+
+        <article class="glass" data-animate>
+          <div class="card-icon">🛣️</div>
+          <h3>Дороги</h3>
+          <p>Городские маршруты, улицы и транспортная система.</p>
+        </article>
+
+        <article class="glass" data-animate>
+          <div class="card-icon">🏪</div>
+          <h3>Рынок</h3>
+          <p>Торговля, магазины и экономическая жизнь города.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section container" id="games">
+      <div class="section-heading" data-animate>
+        <small>03 / Мини-игры</small>
+        <h2>Время играть</h2>
+        <p>Анонсы, результаты и события мини-игр LUX.</p>
+      </div>
+
+      <div class="grid">
+        <article class="glass" data-animate>
+          <div class="card-icon">🎮</div>
+          <h3>Мини-игры</h3>
+          <p>Развлекательные активности для жителей города.</p>
+        </article>
+
+        <article class="glass" data-animate>
+          <div class="card-icon">🏆</div>
+          <h3>Соревнования</h3>
+          <p>Испытай свои навыки и участвуй в событиях.</p>
+        </article>
+
+        <article class="glass" data-animate>
+          <div class="card-icon">⭐</div>
+          <h3>Результаты</h3>
+          <p>Новости о прошедших играх и достижениях участников.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section container" id="join">
+      <div class="join-panel" data-animate>
+        <h2>Стань частью LUX</h2>
+        <p>
+          Присоединяйся к городскому сообществу, участвуй в развитии
+          проекта и создавай новые истории вместе с нами.
+        </p>
+        <a class="button button-primary" href="application.html">
+          Подать заявку
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 LUX — Luminous Urban Xperience</span>
+      <span>Создано жителями. Для жителей.</span>
     </div>
-  </div>
+  </footer>
 
-  <div class="chatTools">
-    <button id="historyBtn">История ▾</button>
-    <button id="clearChat">Очистить чат</button>
-  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
 
-  <div id="history" class="history hidden"></div>
+  <script>
+    (() => {
+      const menuButton = document.getElementById('menuButton');
+      const navigation = document.getElementById('navigation');
 
-  <div id="messages" class="messages" aria-live="polite"></div>
+      menuButton.addEventListener('click', () => {
+        navigation.classList.toggle('open');
+      });
 
-  <form id="chatForm" class="chatForm">
-    <input
-      id="chatInput"
-      maxlength="1000"
-      placeholder="Напиши сообщение..."
-      autocomplete="off"
-      required
-    >
-    <button aria-label="Отправить">➤</button>
-  </form>
+      navigation.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          navigation.classList.remove('open');
+        });
+      });
 
-  <div class="chatFoot">
-    Локальная версия · встроенная база знаний
-  </div>
+      const reduceMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
 
-</div>
+      if (reduceMotion || !window.anime) {
+        document.querySelectorAll('[data-animate]').forEach(element => {
+          element.style.opacity = '1';
+        });
+        return;
+      }
 
-<button class="chatFab" id="chatFab">✦ LUX AI</button>
+      // Анимация первого экрана
+      anime({
+        targets: '.hero [data-animate]',
+        opacity: [0, 1],
+        translateY: [35, 0],
+        delay: anime.stagger(180),
+        duration: 1100,
+        easing: 'easeOutExpo'
+      });
 
-<!-- SUPABASE -->
+      // Появление блоков при прокрутке
+      const observer = new IntersectionObserver((entries, obs) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
+          anime({
+            targets: entry.target,
+            opacity: [0, 1],
+            translateY: [35, 0],
+            duration: 850,
+            easing: 'easeOutExpo'
+          });
 
-<!-- ПЕРЕКЛЮЧЕНИЕ ФОРМ -->
+          obs.unobserve(entry.target);
+        });
+      }, { threshold: 0.14 });
 
-<script>
-(() => {
-  const cityTab = document.getElementById('cityTab');
-  const vacancyTab = document.getElementById('vacancyTab');
+      document.querySelectorAll(
+        'main section:not(.hero) [data-animate], .glass'
+      ).forEach(element => {
+        observer.observe(element);
+      });
 
-  const cityPanel = document.getElementById('cityPanel');
-  const vacancyPanel = document.getElementById('vacancyPanel');
+      // Эффект наведения на карточки
+      document.querySelectorAll('.glass').forEach(card => {
+        card.addEventListener('mouseenter', () => {
+          anime.remove(card);
+          anime({
+            targets: card,
+            translateY: -7,
+            scale: 1.015,
+            duration: 280,
+            easing: 'easeOutQuad'
+          });
+        });
 
-  function showApplication(type) {
-    const city = type === 'city';
+        card.addEventListener('mouseleave', () => {
+          anime.remove(card);
+          anime({
+            targets: card,
+            translateY: 0,
+            scale: 1,
+            duration: 350,
+            easing: 'easeOutQuad'
+          });
+        });
+      });
 
-    cityPanel.hidden = !city;
-    vacancyPanel.hidden = city;
-
-    cityTab.classList.toggle('active', city);
-    vacancyTab.classList.toggle('active', !city);
-
-    cityTab.setAttribute('aria-selected', String(city));
-    vacancyTab.setAttribute('aria-selected', String(!city));
-  }
-
-  cityTab.addEventListener('click', () => {
-    showApplication('city');
-  });
-
-  vacancyTab.addEventListener('click', () => {
-    showApplication('vacancy');
-  });
-})();
-</script>
-
-<!-- ОСНОВНЫЕ СКРИПТЫ -->
-
-<script src="app.js"></script>
-<script src="lux-news.js"></script>
-<script src="lux-vacancy.js"></script>
-
+      // Плавное свечение логотипа
+      anime({
+        targets: '.logo span',
+        opacity: [.55, 1],
+        duration: 1800,
+        direction: 'alternate',
+        loop: true,
+        easing: 'easeInOutSine'
+      });
+    })();
+  </script>
 </body>
 </html>
