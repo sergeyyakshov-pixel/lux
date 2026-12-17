@@ -5,7 +5,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#070b16">
-
   <title>LUX — Luminous Urban Xperience</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,37 +14,40 @@
   <style>
     :root {
       --bg: #070b16;
-      --panel: rgba(17, 28, 49, .72);
-      --line: rgba(151, 197, 255, .15);
+      --panel: rgba(17,28,49,.72);
+      --line: rgba(151,197,255,.15);
       --text: #eef5ff;
       --muted: #91a5c2;
       --blue: #78baff;
       --cyan: #65e2ff;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     html {
       scroll-behavior: smooth;
-      scroll-padding-top: 90px;
+      scroll-padding-top: 95px;
     }
 
     body {
       margin: 0;
       color: var(--text);
       background:
-        radial-gradient(ellipse at 15% 10%, #183c6b55, transparent 35%),
-        radial-gradient(ellipse at 85% 45%, #174b6650, transparent 35%),
+        radial-gradient(ellipse at 15% 10%,#183c6b55,transparent 35%),
+        radial-gradient(ellipse at 85% 45%,#174b6650,transparent 35%),
         var(--bg);
-      font-family: Inter, sans-serif;
+      font-family: Inter,sans-serif;
       overflow-x: hidden;
     }
 
     a {
       color: inherit;
       text-decoration: none;
+    }
+
+    .container {
+      width: min(1120px,calc(100% - 40px));
+      margin: auto;
     }
 
     .background-glow {
@@ -62,16 +64,11 @@
       left: -180px;
     }
 
-    .container {
-      width: min(1120px, calc(100% - 40px));
-      margin: auto;
-    }
-
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(7, 11, 22, .9);
+      background: rgba(7,11,22,.88);
       backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--line);
     }
@@ -93,6 +90,7 @@
 
     .logo span {
       color: var(--blue);
+      text-shadow: 0 0 12px #80caff;
     }
 
     nav {
@@ -107,9 +105,7 @@
       transition: color .2s;
     }
 
-    nav a:hover {
-      color: white;
-    }
+    nav a:hover { color: white; }
 
     .menu-button {
       display: none;
@@ -129,9 +125,7 @@
       padding: 100px 0;
     }
 
-    .hero-content {
-      max-width: 760px;
-    }
+    .hero-content { max-width: 760px; }
 
     .eyebrow {
       display: inline-flex;
@@ -149,7 +143,7 @@
 
     .hero h1 {
       margin: 28px 0 18px;
-      font-size: clamp(58px, 10vw, 112px);
+      font-size: clamp(58px,10vw,112px);
       line-height: .95;
       letter-spacing: -7px;
       font-weight: 900;
@@ -183,12 +177,13 @@
       border-radius: 12px;
       font-size: 13px;
       font-weight: 700;
+      transition: .2s;
       cursor: pointer;
     }
 
     .button-primary {
       color: #07111f;
-      background: linear-gradient(120deg, #9bd1ff, #5de0ff);
+      background: linear-gradient(120deg,#9bd1ff,#5de0ff);
       box-shadow: 0 0 35px #55baff35;
     }
 
@@ -198,13 +193,13 @@
       background: #ffffff08;
     }
 
-    .section {
-      padding: 90px 0;
+    .button:hover {
+      filter: brightness(1.1);
     }
 
-    .section-heading {
-      margin-bottom: 35px;
-    }
+    .section { padding: 90px 0; }
+
+    .section-heading { margin-bottom: 35px; }
 
     .section-heading small {
       color: var(--cyan);
@@ -214,7 +209,7 @@
     }
 
     .section-heading h2 {
-      font-size: clamp(32px, 5vw, 48px);
+      font-size: clamp(32px,5vw,48px);
       margin: 12px 0;
       letter-spacing: -2px;
     }
@@ -227,20 +222,25 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3,1fr);
       gap: 18px;
     }
 
     .glass {
       position: relative;
       overflow: hidden;
-      min-height: 180px;
+      min-height: 220px;
       padding: 27px;
       border: 1px solid var(--line);
       border-radius: 20px;
       background: var(--panel);
       backdrop-filter: blur(18px);
       box-shadow: 0 15px 50px #00000020;
+      transition: border-color .2s;
+    }
+
+    .glass:hover {
+      border-color: #78baff66;
     }
 
     .card-icon {
@@ -263,7 +263,6 @@
       color: var(--muted);
       font-size: 13px;
       line-height: 1.8;
-      white-space: pre-wrap;
     }
 
     .glass small {
@@ -272,12 +271,12 @@
 
     .pill {
       display: inline-block;
-      color: var(--cyan);
-      border: 1px solid #65e2ff33;
-      padding: 5px 10px;
+      padding: 6px 11px;
       border-radius: 20px;
-      font-size: 10px;
-      margin-bottom: 12px;
+      border: 1px solid #65e2ff44;
+      color: var(--cyan);
+      font-size: 11px;
+      margin-bottom: 14px;
     }
 
     .about {
@@ -294,7 +293,7 @@
       border: 1px solid var(--line);
       border-radius: 25px;
       background:
-        radial-gradient(circle, #338aff30, transparent 65%),
+        radial-gradient(circle,#338aff30,transparent 65%),
         var(--panel);
     }
 
@@ -303,6 +302,7 @@
       font-weight: 900;
       color: transparent;
       -webkit-text-stroke: 2px #8ccaff;
+      text-shadow: 0 0 60px #5bbaff55;
     }
 
     .about-text p {
@@ -316,12 +316,12 @@
       border: 1px solid #78baff33;
       border-radius: 25px;
       background:
-        radial-gradient(ellipse at top, #2774b733, transparent 65%),
+        radial-gradient(ellipse at top,#2774b733,transparent 65%),
         var(--panel);
     }
 
     .join-panel h2 {
-      font-size: clamp(30px, 5vw, 48px);
+      font-size: clamp(30px,5vw,48px);
       margin: 0 0 15px;
     }
 
@@ -330,6 +330,15 @@
       margin: 0 auto 25px;
       max-width: 560px;
       line-height: 1.7;
+    }
+
+    .news-loading {
+      color: var(--muted);
+      padding: 20px;
+    }
+
+    .news-error {
+      color: #ffaaaa;
     }
 
     footer {
@@ -346,21 +355,8 @@
       flex-wrap: wrap;
     }
 
-    /* СНЕГ */
-
-    #snowCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 30;
-    }
-
-    @media (max-width: 760px) {
-      .menu-button {
-        display: block;
-      }
+    @media(max-width:760px) {
+      .menu-button { display: block; }
 
       nav {
         display: none;
@@ -374,60 +370,47 @@
         border-bottom: 1px solid var(--line);
       }
 
-      nav.open {
-        display: flex;
-      }
+      nav.show { display: flex; }
 
       .hero {
         min-height: 600px;
         padding: 80px 0;
       }
 
-      .hero h1 {
-        letter-spacing: -4px;
-      }
+      .hero h1 { letter-spacing: -4px; }
 
-      .grid {
-        grid-template-columns: 1fr;
-      }
+      .grid { grid-template-columns: 1fr; }
 
-      .about {
-        grid-template-columns: 1fr;
-      }
+      .about { grid-template-columns: 1fr; }
 
-      .section {
-        padding: 65px 0;
-      }
+      .section { padding: 65px 0; }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      html {
-        scroll-behavior: auto;
+    @media(prefers-reduced-motion:reduce) {
+      *,*::before,*::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
       }
     }
   </style>
 </head>
 
 <body>
-
   <div class="background-glow"></div>
-  <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
   <header>
     <div class="container header-inner">
-
       <a class="logo" href="#home">LU<span>X</span></a>
 
       <button
         class="menu-button"
-        id="menuButton"
+        id="menuBtn"
         aria-label="Открыть меню"
         aria-expanded="false"
-      >
-        ☰
-      </button>
+        aria-controls="nav"
+      >☰</button>
 
-      <nav id="navigation">
+      <nav id="nav">
         <a href="#home">Главная</a>
         <a href="#about">О проекте</a>
         <a href="#news">Новости</a>
@@ -435,18 +418,12 @@
         <a href="#games">Мини-игры</a>
         <a href="#join">Вступить</a>
       </nav>
-
     </div>
   </header>
 
   <main>
-
-    <!-- ГЛАВНЫЙ ЭКРАН -->
-
     <section class="hero container" id="home">
-
       <div class="hero-content">
-
         <div class="eyebrow">
           ✦ Luminous Urban Xperience
         </div>
@@ -466,27 +443,20 @@
           <a class="button button-primary" href="#about">
             Исследовать LUX
           </a>
-
           <a class="button button-secondary" href="#join">
             Стать жителем
           </a>
         </div>
-
       </div>
     </section>
 
-    <!-- О ПРОЕКТЕ -->
-
     <section class="section container" id="about">
-
       <div class="about">
-
         <div class="about-panel">
           <div class="about-symbol">LUX</div>
         </div>
 
         <div class="about-text">
-
           <div class="section-heading">
             <small>О проекте</small>
             <h2>Больше, чем просто город</h2>
@@ -497,15 +467,12 @@
             Здесь можно развивать город, знакомиться с жителями,
             участвовать в мини-играх и влиять на будущее проекта.
           </p>
-
         </div>
       </div>
     </section>
 
     <!-- НОВОСТИ -->
-
     <section class="section container" id="news">
-
       <div class="section-heading">
         <small>01 / Новости</small>
         <h2>Последние события</h2>
@@ -514,16 +481,15 @@
 
       <div class="grid" id="newsGeneral">
         <article class="glass">
-          <h3>Загружаем новости...</h3>
+          <div class="card-icon">📰</div>
+          <h3>Новости</h3>
+          <p class="news-loading">Загружаем публикации...</p>
         </article>
       </div>
-
     </section>
 
     <!-- ИНФРАСТРУКТУРА -->
-
     <section class="section container" id="infrastructure">
-
       <div class="section-heading">
         <small>02 / Инфраструктура</small>
         <h2>Городская инфраструктура</h2>
@@ -532,16 +498,15 @@
 
       <div class="grid" id="newsInfrastructure">
         <article class="glass">
-          <h3>Загружаем публикации...</h3>
+          <div class="card-icon">🏛️</div>
+          <h3>Инфраструктура</h3>
+          <p class="news-loading">Загружаем публикации...</p>
         </article>
       </div>
-
     </section>
 
     <!-- МИНИ-ИГРЫ -->
-
     <section class="section container" id="games">
-
       <div class="section-heading">
         <small>03 / Мини-игры</small>
         <h2>Время играть</h2>
@@ -550,20 +515,17 @@
 
       <div class="grid" id="newsGames">
         <article class="glass">
-          <h3>Загружаем публикации...</h3>
+          <div class="card-icon">🎮</div>
+          <h3>Мини-игры</h3>
+          <p class="news-loading">Загружаем публикации...</p>
         </article>
       </div>
-
     </section>
 
     <!-- ВСТУПЛЕНИЕ -->
-
     <section class="section container" id="join">
-
       <div class="join-panel">
-
         <h2>Стань частью LUX</h2>
-
         <p>
           Присоединяйся к городскому сообществу, участвуй в развитии
           проекта и создавай новые истории вместе с нами.
@@ -572,14 +534,9 @@
         <a class="button button-primary" href="application.html">
           Подать заявку
         </a>
-
       </div>
-
     </section>
-
   </main>
-
-  <!-- ПОДВАЛ -->
 
   <footer>
     <div class="container footer-inner">
@@ -588,157 +545,53 @@
     </div>
   </footer>
 
-  <!-- SUPABASE -->
-
+  <!-- Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
 
-  <!-- ЗАГРУЗКА НОВОСТЕЙ -->
+  <!-- Основной скрипт: снег и функциональность сайта -->
+  <script src="app.js"></script>
 
+  <!-- Новости из Supabase -->
   <script src="lux.news.js"></script>
 
-  <!-- МОБИЛЬНОЕ МЕНЮ И СНЕГ -->
-
+  <!-- Мобильное меню -->
   <script>
     (() => {
-      'use strict';
+      const menuButton = document.getElementById('menuBtn');
+      const navigation = document.getElementById('nav');
 
-      const menuButton = document.getElementById('menuButton');
-      const navigation = document.getElementById('navigation');
+      if (!menuButton || !navigation) return;
 
       menuButton.addEventListener('click', () => {
-        const opened = navigation.classList.toggle('open');
-        menuButton.setAttribute('aria-expanded', String(opened));
+        const opened = navigation.classList.toggle('show');
+
+        menuButton.setAttribute(
+          'aria-expanded',
+          String(opened)
+        );
       });
 
       navigation.querySelectorAll('a').forEach(link => {
         link.addEventListener('click', () => {
-          navigation.classList.remove('open');
+          navigation.classList.remove('show');
           menuButton.setAttribute('aria-expanded', 'false');
         });
       });
 
-      // СНЕГ: независимая лёгкая анимация на Canvas
+      document.addEventListener('click', event => {
+        if (!navigation.classList.contains('show')) return;
 
-      const canvas = document.getElementById('snowCanvas');
-      const ctx = canvas.getContext('2d');
+        if (
+          navigation.contains(event.target) ||
+          menuButton.contains(event.target)
+        ) return;
 
-      const reduceMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-      ).matches;
-
-      let width = 0;
-      let height = 0;
-      let flakes = [];
-      let animationFrame = null;
-
-      function resizeCanvas() {
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
-
-        width = window.innerWidth;
-        height = window.innerHeight;
-
-        canvas.width = width * ratio;
-        canvas.height = height * ratio;
-
-        canvas.style.width = width + 'px';
-        canvas.style.height = height + 'px';
-
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-        createFlakes();
-        drawSnow();
-      }
-
-      function createFlakes() {
-        const count = Math.min(
-          Math.floor(width / 7),
-          150
-        );
-
-        flakes = Array.from({ length: count }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          radius: Math.random() * 2.2 + 0.6,
-          speed: Math.random() * 0.8 + 0.3,
-          drift: Math.random() * 0.5 - 0.25,
-          opacity: Math.random() * 0.55 + 0.25
-        }));
-      }
-
-      function drawSnow() {
-        ctx.clearRect(0, 0, width, height);
-
-        flakes.forEach(flake => {
-          ctx.beginPath();
-
-          ctx.arc(
-            flake.x,
-            flake.y,
-            flake.radius,
-            0,
-            Math.PI * 2
-          );
-
-          ctx.fillStyle = `rgba(220,240,255,${flake.opacity})`;
-          ctx.fill();
-
-        });
-      }
-
-      function animateSnow() {
-        ctx.clearRect(0, 0, width, height);
-
-        flakes.forEach(flake => {
-          flake.y += flake.speed;
-          flake.x += flake.drift;
-
-          if (flake.y > height + 5) {
-            flake.y = -5;
-            flake.x = Math.random() * width;
-          }
-
-          if (flake.x > width + 5) flake.x = -5;
-          if (flake.x < -5) flake.x = width + 5;
-
-          ctx.beginPath();
-
-          ctx.arc(
-            flake.x,
-            flake.y,
-            flake.radius,
-            0,
-            Math.PI * 2
-          );
-
-          ctx.fillStyle = `rgba(220,240,255,${flake.opacity})`;
-          ctx.fill();
-        });
-
-        animationFrame = requestAnimationFrame(animateSnow);
-      }
-
-      resizeCanvas();
-
-      if (!reduceMotion) {
-        animateSnow();
-      }
-
-      window.addEventListener('resize', resizeCanvas);
-
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-          if (animationFrame) {
-            cancelAnimationFrame(animationFrame);
-            animationFrame = null;
-          }
-        } else if (!reduceMotion && !animationFrame) {
-          animateSnow();
-        }
+        navigation.classList.remove('show');
+        menuButton.setAttribute('aria-expanded', 'false');
       });
-
     })();
   </script>
-
 </body>
 </html>
+
