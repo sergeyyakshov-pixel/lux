@@ -1,4 +1,3 @@
-
 (() => {
   'use strict';
 
@@ -32,7 +31,16 @@
   let socials = [];
   let newsEditingId = null;
   let newsFilter = 'all';
-  let applicationFilters = { join: 'all', vacancy: 'all' };
+
+  const applicationFilters = {
+    join: 'all',
+    vacancy: 'all'
+  };
+
+  const applicationViews = {
+    join: 'active',
+    vacancy: 'active'
+  };
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;',
@@ -62,25 +70,14 @@
   }
 
   function checkDatabase() {
-    if (!db) throw new Error('Supabase не подключён. Проверь конфигурацию.');
-  }
-
-  function buttonLoading(button, loading, text = 'Загрузка...') {
-    if (!button) return;
-
-    if (loading) {
-      button.dataset.oldText = button.textContent;
-      button.disabled = true;
-      button.textContent = text;
-    } else {
-      button.disabled = false;
-      button.textContent = button.dataset.oldText || 'Сохранить';
+    if (!db) {
+      throw new Error('Supabase не подключён. Проверь конфигурацию.');
     }
   }
 
   function handleError(error, prefix = 'Ошибка') {
     console.error('LUX ADMIN:', error);
-    notify(`${prefix}: ${error.message || error}`, true);
+    notify(`${prefix}: ${error?.message || error}`, true);
   }
 
   // ======================================
@@ -312,7 +309,12 @@
           <button class="secondary" data-status="rejected">Отклонены</button>
         </div>
 
-        <button class="secondary" id="refreshJoin">Обновить</button>
+        <div class="toolbar">
+          <button class="secondary" data-application-filter="active" data-type="join">Активные</button>
+          <button class="secondary" data-application-filter="archived" data-type="join">Архив</button>
+          <button class="secondary" id="refreshJoin">Обновить</button>
+        </div>
+
         <div id="joinList">Загрузка...</div>
       </section>
 
@@ -327,7 +329,12 @@
           <button class="secondary" data-status="rejected">Отклонены</button>
         </div>
 
-        <button class="secondary" id="refreshVacancy">Обновить</button>
+        <div class="toolbar">
+          <button class="secondary" data-application-filter="active" data-type="vacancy">Активные</button>
+          <button class="secondary" data-application-filter="archived" data-type="vacancy">Архив</button>
+          <button class="secondary" id="refreshVacancy">Обновить</button>
+        </div>
+
         <div id="vacancyList">Загрузка...</div>
       </section>
 
@@ -391,7 +398,9 @@
     `;
 
     const main = document.querySelector('main');
-    if (!main) throw new Error('В admin.html отсутствует тег main.');
+    if (!main) {
+      throw new Error('В admin.html отсутствует тег main.');
+    }
 
     main.appendChild(panel);
 
@@ -653,7 +662,7 @@
 
     const { data, error } = await db
       .from(TABLES.applications)
-      .select('id,minecraft_nickname,telegram,message,status,created_at,application_type,position,reviewed_by,reviewed_at,admin_comment')
+      .select('id,minecraft_nickname,telegram,message,status,created_at,application_type,position,reviewed_by,reviewed_at,admin_comment,archived_at')
       .eq('application_type', type)
       .order('created_at', { ascending: false });
 
@@ -668,22 +677,37 @@
     const count = $(type === 'join' ? 'joinCount' : 'vacancyCount');
 
     const source = applications[type] || [];
+    const view = applicationViews[type];
+
+    const visible = source.filter(item =>
+      view === 'archived'
+        ? !!item.archived_at
+        : !item.archived_at
+    );
+
     const filter = applicationFilters[type];
 
     const items = filter === 'all'
-      ? source
-      : source.filter(x => x.status === filter);
+      ? visible
+      : visible.filter(item => item.status === filter);
 
-    count.textContent = `Всего: ${source.length} · Показано: ${items.length}`;
+    count.textContent =
+      `Всего: ${source.length} · В архиве: ${source.filter(x => x.archived_at).length} · Показано: ${items.length}`;
 
     if (!items.length) {
-      list.innerHTML = '<p class="empty">Заявок нет.</p>';
+      list.innerHTML = view === 'archived'
+        ? '<p class="empty">В архиве пока нет заявок.</p>'
+        : '<p class="empty">Активных заявок нет.</p>';
       return;
     }
 
     list.innerHTML = items.map(item => `
       <article class="item">
         <span class="badge">${esc(item.status)}</span>
+
+        ${item.archived_at
+          ? '<span class="badge">В архиве</span>'
+          : ''}
 
         <h3>${esc(item.minecraft_nickname)}</h3>
 
@@ -705,7 +729,7 @@
           ? `<p class="muted">Рассмотрена: ${esc(date(item.reviewed_at))}</p>`
           : ''}
 
-        ${item.status === 'pending' ? `
+        ${!item.archived_at && item.status === 'pending' ? `
           <div class="toolbar">
             <button class="success"
               data-review="approved"
@@ -723,12 +747,34 @@
           </div>
         ` : ''}
 
-        ${item.status === 'approved' && type === 'join' ? `
+        ${!item.archived_at && item.status === 'approved' && type === 'join' ? `
           <button class="secondary"
             data-create-resident="${esc(item.id)}">
             Создать жителя
           </button>
         ` : ''}
+
+        <div class="toolbar">
+          ${item.archived_at ? `
+            <button class="success"
+              data-application-restore="${esc(item.id)}"
+              data-type="${type}">
+              Восстановить
+            </button>
+          ` : `
+            <button class="secondary"
+              data-application-archive="${esc(item.id)}"
+              data-type="${type}">
+              В архив
+            </button>
+          `}
+
+          <button class="danger"
+            data-application-delete="${esc(item.id)}"
+            data-type="${type}">
+            Удалить навсегда
+          </button>
+        </div>
       </article>
     `).join('');
   }
@@ -744,10 +790,12 @@
       throw new Error('Неизвестный статус.');
     }
 
-    const item = applications[type].find(x => String(x.id) === String(id));
+    const item = applications[type].find(
+      x => String(x.id) === String(id)
+    );
 
-    if (!item || item.status !== 'pending') {
-      throw new Error('Заявка уже рассмотрена.');
+    if (!item || item.status !== 'pending' || item.archived_at) {
+      throw new Error('Заявка уже рассмотрена или находится в архиве.');
     }
 
     let comment = prompt(
@@ -774,6 +822,7 @@
       })
       .eq('id', id)
       .eq('status', 'pending')
+      .is('archived_at', null)
       .select('id');
 
     if (error) throw error;
@@ -783,7 +832,58 @@
     }
 
     await loadApplications(type);
-    notify(newStatus === 'approved' ? 'Заявка одобрена.' : 'Заявка отклонена.');
+    notify(newStatus === 'approved'
+      ? 'Заявка одобрена.'
+      : 'Заявка отклонена.');
+  }
+
+  async function archiveApplication(id, type, archived) {
+    checkAdmin();
+
+    const { data, error } = await db
+      .from(TABLES.applications)
+      .update({
+        archived_at: archived ? new Date().toISOString() : null
+      })
+      .eq('id', id)
+      .eq('application_type', type)
+      .select('id');
+
+    if (error) throw error;
+
+    if (!data?.length) {
+      throw new Error('Не удалось изменить архив заявки.');
+    }
+
+    await loadApplications(type);
+
+    notify(archived
+      ? 'Заявка перемещена в архив.'
+      : 'Заявка восстановлена.');
+  }
+
+  async function deleteApplication(id, type) {
+    checkAdmin();
+
+    if (!confirm('Удалить заявку навсегда? Это действие нельзя отменить.')) {
+      return;
+    }
+
+    const { data, error } = await db
+      .from(TABLES.applications)
+      .delete()
+      .eq('id', id)
+      .eq('application_type', type)
+      .select('id');
+
+    if (error) throw error;
+
+    if (!data?.length) {
+      throw new Error('Заявка не удалена. Проверь права доступа Supabase.');
+    }
+
+    await loadApplications(type);
+    notify('Заявка удалена навсегда.');
   }
 
   async function handleApplicationClick(type, event) {
@@ -802,7 +902,32 @@
       }
 
       if (button.dataset.createResident) {
-        await createResidentFromApplication(button.dataset.createResident);
+        await createResidentFromApplication(
+          button.dataset.createResident
+        );
+      }
+
+      if (button.dataset.applicationArchive) {
+        await archiveApplication(
+          button.dataset.applicationArchive,
+          type,
+          true
+        );
+      }
+
+      if (button.dataset.applicationRestore) {
+        await archiveApplication(
+          button.dataset.applicationRestore,
+          type,
+          false
+        );
+      }
+
+      if (button.dataset.applicationDelete) {
+        await deleteApplication(
+          button.dataset.applicationDelete,
+          type
+        );
       }
     } catch (error) {
       handleError(error, 'Заявки');
@@ -895,7 +1020,9 @@
   }
 
   async function createResidentFromApplication(id) {
-    const item = applications.join.find(x => String(x.id) === String(id));
+    const item = applications.join.find(
+      x => String(x.id) === String(id)
+    );
 
     if (!item || item.status !== 'approved') {
       throw new Error('Сначала одобри заявку.');
@@ -934,7 +1061,9 @@
         const description = prompt('Описание:', item.description || '');
         if (description === null) return;
 
-        if (!nickname.trim()) throw new Error('Ник не может быть пустым.');
+        if (!nickname.trim()) {
+          throw new Error('Ник не может быть пустым.');
+        }
 
         const { error } = await db.from(TABLES.residents)
           .update({
@@ -1082,7 +1211,6 @@
 
     try {
       const id = $('socialId').value;
-
       const url = $('socialUrl').value.trim();
 
       if (!/^https?:\/\//i.test(url)) {
@@ -1098,7 +1226,9 @@
         sort_order: Number.parseInt($('socialOrder').value, 10) || 0
       };
 
-      if (!payload.name) throw new Error('Укажи название.');
+      if (!payload.name) {
+        throw new Error('Укажи название.');
+      }
 
       const result = id
         ? await db.from(TABLES.socials).update(payload).eq('id', id)
@@ -1197,11 +1327,13 @@
 
     $('newsList').addEventListener('click', handleNewsClick);
 
-    $('joinList').addEventListener('click',
-      event => handleApplicationClick('join', event));
+    $('joinList').addEventListener('click', event =>
+      handleApplicationClick('join', event)
+    );
 
-    $('vacancyList').addEventListener('click',
-      event => handleApplicationClick('vacancy', event));
+    $('vacancyList').addEventListener('click', event =>
+      handleApplicationClick('vacancy', event)
+    );
 
     function bindApplicationFilters(type) {
       const filters = $(type === 'join' ? 'joinFilters' : 'vacancyFilters');
@@ -1223,11 +1355,31 @@
     bindApplicationFilters('join');
     bindApplicationFilters('vacancy');
 
+    $('luxDashboard').addEventListener('click', event => {
+      const button = event.target.closest('[data-application-filter]');
+      if (!button) return;
+
+      const type = button.dataset.type;
+      if (!['join', 'vacancy'].includes(type)) return;
+
+      applicationViews[type] = button.dataset.applicationFilter;
+
+      const section = $(type === 'join' ? 'joinSection' : 'vacancySection');
+
+      section.querySelectorAll('[data-application-filter]').forEach(b => {
+        b.className = b === button ? 'primary' : 'secondary';
+      });
+
+      renderApplications(type);
+    });
+
     $('refreshJoin').addEventListener('click', () =>
-      loadApplications('join').catch(e => handleError(e)));
+      loadApplications('join').catch(e => handleError(e, 'Заявки'))
+    );
 
     $('refreshVacancy').addEventListener('click', () =>
-      loadApplications('vacancy').catch(e => handleError(e)));
+      loadApplications('vacancy').catch(e => handleError(e, 'Заявки'))
+    );
 
     $('residentForm').addEventListener('submit', saveResidentForm);
     $('residentSearch').addEventListener('input', renderResidents);
@@ -1313,7 +1465,9 @@
     try {
       const accessCode = $('accessCode').value.trim();
 
-      if (!accessCode) throw new Error('Введи секретный код.');
+      if (!accessCode) {
+        throw new Error('Введи секретный код.');
+      }
 
       const { data, error } = await db.functions.invoke('hyper-action', {
         body: { code: accessCode }
@@ -1350,7 +1504,6 @@
 
   async function initialize() {
     addStyles();
-
     checkDatabase();
 
     $('loginForm').addEventListener('submit', event => {
