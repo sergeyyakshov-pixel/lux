@@ -7,6 +7,19 @@ const env=k=>({LUX_TELEGRAM_BOT_TOKEN:'test',LUX_TELEGRAM_CHAT_ID:'123',LUX_WEBH
 async function network(url,options){
  calls++;
  const u=new URL(url),body=options.body?JSON.parse(options.body):null;
+ if(u.hostname==='geocoding-api.open-meteo.com'){
+  const name=u.searchParams.get('name');
+  if(name==='Fail')throw Error('network');
+  return Response.json({results:name==='Unknown'?[]:[
+   {name:'Москва',latitude:55.75,longitude:37.62,admin1:'Москва',country:'Россия'},
+   {name:'Москва',latitude:1,longitude:2,country:'Другая страна'}
+  ]});
+ }
+ if(u.hostname==='api.open-meteo.com'){
+  assert.equal(u.searchParams.get('wind_speed_unit'),'ms');
+  return Response.json({current:{temperature_2m:8,apparent_temperature:5,relative_humidity_2m:80,precipitation:0.2,weather_code:61,wind_speed_10m:4,time:'2026-12-21T18:45'},
+   daily:{temperature_2m_min:[2],temperature_2m_max:[10],precipitation_probability_max:[70]}});
+ }
  if(u.hostname==='api.telegram.org'){
   messages.push(body);return Response.json({ok:true,result:true});
  }
@@ -96,4 +109,21 @@ assert.equal(messages.length,before);
 await send('/today');
 assert(messages.at(-1).text.includes('ПУЛЬС LUX'));
 assert(messages.at(-1).text.includes('Ждут решения · 0'));
+await send('/weather Москва');
+assert(messages.at(-1).text.includes('несколько'));
+const weatherToken=state().token;
+await send(null,'weather-city:'+weatherToken+':0');
+assert(messages.at(-1).text.includes('ПОГОДА · Москва'));
+assert(messages.at(-1).text.includes('Ветер · 4 м/с'));
+assert(messages.at(-1).text.includes('Дождь · 8 °C'));
+await send('/menu');
+await send(null,'weather-city:'+weatherToken+':0');
+assert(messages.at(-1).text.includes('устарел'));
+await send('/weather Unknown');
+assert(messages.at(-1).text.includes('не найден'));
+await send('/weather Fail');
+assert(messages.at(-1).text.includes('недоступен'));
+await send('/weather');await send('Москва');
+assert(messages.at(-1).text.includes('несколько'));
+console.log('PASS weather search, selection, units, unavailable service, unknown city, stale button');
 console.log('PASS owner-only, confirmation, duplicate updates, applicants, passports, news emojis, publication, stale edit, links, cancellation');

@@ -1,6 +1,6 @@
 type Row = Record<string, any>;
 type State = { last?: number; expires?: number; mode?: string; entity?: string; id?: string;
-  field?: string; draft?: Row; original?: Row; action?: string; token?: string; step?: number; fields?: string[] };
+  field?: string; draft?: Row; original?: Row; action?: string; token?: string; step?: number; fields?: string[]; cities?: Row[] };
 const configs: Record<string, { table: string; title: string; label: string; fields: Record<string, [string, number]> }> = {
   a: {table:"lux_applications",title:"Заявки",label:"minecraft_nickname",fields:{}},
   r: {table:"lux_residents",title:"Жители",label:"nickname",fields:{
@@ -60,6 +60,95 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
   };
   const save = (state: State) => database("lux_telegram_admin_state",{on_conflict:"chat_id"},"POST",
     {chat_id:owner,state,updated_at:now()});
+  async function weatherRequest(url: string) {
+    try {
+      const response = await network(url,{signal:AbortSignal.timeout(10000)});
+      if (!response.ok) throw new Error("Weather unavailable");
+      return await response.json();
+    } catch {
+      throw new VisibleError("Сервис погоды сейчас недоступен. Попробуй ещё раз чуть позже.");
+    }
+  }
+
+  async function weatherSearch(city: string, state: State) {
+    if (city.length < 2 || city.length > 100) {
+      throw new VisibleError("Напиши название города длиной от 2 до 100 символов.");
+    }
+    const query = new URLSearchParams({name:city,count:"5",language:"ru",format:"json"});
+    const response = await weatherRequest("https://geocoding-api.open-meteo.com/v1/search?" + query);
+    const cities = (response.results || []).filter((item: Row) =>
+      typeof item.name === "string" && Number.isFinite(item.latitude) && Number.isFinite(item.longitude) &&
+      Math.abs(item.latitude)<=90 && Math.abs(item.longitude)<=180
+    ).map((item: Row) => ({
+      name:item.name,latitude:item.latitude,longitude:item.longitude,
+      admin1:item.admin1 || "",country:item.country || ""
+    }));
+    if (!cities.length) {
+      await say("Город не найден. Проверь название или отправь его латиницей.",[
+        [button("Другой город","weather")],back
+      ]);
+      return;
+    }
+    const weatherState: State = {
+      last:state.last,mode:"weather-choice",cities,
+      token:crypto.randomUUID().slice(0,12),expires:Date.now()+15*60000
+    };
+    await save(weatherState);
+    if (cities.length === 1) {
+      await weather(cities[0],weatherState,0);
+      return;
+    }
+    await say("Нашёл несколько вариантов. Выбери город.",[
+      ...cities.map((item: Row,index: number) => [
+        button(clip([item.name,item.admin1,item.country].filter(Boolean).join(" · "),100),
+          "weather-city:" + weatherState.token + ":" + index)
+      ]),[button("Другой город","weather")],back
+    ]);
+  }
+
+  async function weather(city: Row, state: State, index: number) {
+    const query = new URLSearchParams({
+      latitude:String(city.latitude),longitude:String(city.longitude),
+      current:"temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
+      daily:"temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+      forecast_days:"1",timezone:"auto",wind_speed_unit:"ms"
+    });
+    const data = await weatherRequest("https://api.open-meteo.com/v1/forecast?" + query);
+    const current = data.current;
+    if (!current || !Number.isFinite(current.temperature_2m)) {
+      throw new VisibleError("Для этого города пока нет данных. Попробуй другой.");
+    }
+    const code = current.weather_code;
+    let description = "Переменная погода";
+    if (code===0) description="Ясно";
+    else if (code===1) description="Преимущественно ясно";
+    else if (code===2) description="Переменная облачность";
+    else if (code===3) description="Пасмурно";
+    else if ([45,48].includes(code)) description="Туман";
+    else if ([51,53,55].includes(code)) description="Морось";
+    else if ([56,57,66,67].includes(code)) description="Переохлаждённые осадки";
+    else if ([61,63,65,80,81,82].includes(code)) description="Дождь";
+    else if ([71,73,75,77,85,86].includes(code)) description="Снег";
+    else if ([95,96,99].includes(code)) description="Гроза";
+    const number = (value: any, suffix: string) =>
+      Number.isFinite(value) ? Math.round(value) + suffix : "нет данных";
+    const day = data.daily || {};
+    await say("ПОГОДА · " + clip(city.name,100) +
+      "\n" + [city.admin1,city.country].filter(Boolean).join(" · ") +
+      "\n\n" + description + " · " + number(current.temperature_2m," °C") +
+      "\nОщущается как " + number(current.apparent_temperature," °C") +
+      "\nВетер · " + number(current.wind_speed_10m," м/с") +
+      "\nВлажность · " + number(current.relative_humidity_2m,"%") +
+      "\nОсадки за час · " + (Number.isFinite(current.precipitation) ? current.precipitation + " мм" : "нет данных") +
+      "\n\nСегодня от " + number(day.temperature_2m_min?.[0]," °C") + " до " + number(day.temperature_2m_max?.[0]," °C") +
+      "\nВероятность осадков · " + number(day.precipitation_probability_max?.[0],"%") +
+      "\n\nВремя данных в городе · " + clip(current.time?.replace("T"," "),30) +
+      "\nИсточник · Open-Meteo",[
+        [button("Обновить","weather-city:" + state.token + ":" + index),button("Другой город","weather")],
+        [{text:"Данные Open-Meteo",url:"https://open-meteo.com/"}],back
+      ]);
+  }
+
   async function count(table: string, query: Row = {}) {
     const params = new URLSearchParams({select:"id",...query});
     const response = await network(base + "/rest/v1/" + table + "?" + params, {
@@ -95,7 +184,8 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
       [button("Жители","list:r:all:0"),button("Новости","list:n:all:0")],
       [button("Ссылки","list:s:all:0"),button("Поиск","search")],
       [{text:"Админка на сайте",url:"https://sergeyyakshov-pixel.github.io/lux/admin.html"}],
-      [button("Пульс LUX","pulse"),button("Помощь","help")]
+      [button("Пульс LUX","pulse"),button("Погода","weather")],
+      [button("Помощь","help")]
     ]);
   }
   async function list(e: string, filter: string, pageText: string, search?: string) {
@@ -230,6 +320,7 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
           {command:"menu",description:"Открыть админку LUX"},
           {command:"cancel",description:"Отменить ввод"},
           {command:"today",description:"Пульс LUX — сводка за сутки"},
+          {command:"weather",description:"Погода — /weather Москва"},
           {command:"help",description:"Помощь"}]});
         await menu();
         return new Response("Ready");
@@ -261,10 +352,26 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
         state = {last:state.last};
         await save(state);
         await menu();
+      } else if (/^\/weather(?:@\w+)?(?:\s|$)/.test(text) || data === "weather") {
+        state = {last:state.last,mode:"weather",expires:Date.now()+15*60000};
+        await save(state);
+        const city = text.replace(/^\/weather(?:@\w+)?\s*/,"").trim();
+        if (city) await weatherSearch(city,state);
+        else await say("В каком городе посмотреть погоду?\nОтправь название, например: Москва.");
+      } else if (data.startsWith("weather-city:")) {
+        const [,token,indexText] = data.split(":");
+        const index = Number(indexText);
+        if (state.mode !== "weather-choice" || state.token !== token ||
+          (state.expires || 0)<Date.now() || !Number.isInteger(index) || !state.cities?.[index]) {
+          throw new VisibleError("Выбор города устарел. Открой /weather заново.");
+        }
+        await weather(state.cities[index],state,index);
+      } else if (text && state.mode === "weather" && (state.expires || 0)>=Date.now()) {
+        await weatherSearch(text,state);
       } else if (text === "/today" || data === "pulse") {
         await pulse();
       } else if (text === "/help" || data === "help") {
-        await say("LUX ADMIN\n/menu — главное меню\n/today — Пульс LUX, сводка за сутки\n/cancel — отменить ввод\n\nЗаявки: просмотр, одобрение с комментарием, отказ с причиной, архив и удаление из архива.\nЖители: создание и редактирование паспорта, активность.\nНовости: черновики, текст со смайликами, публикация.\nСсылки: создание, редактирование и видимость.\n\nЛюбое изменение требует подтверждения. Ввод действует 15 минут. Для очистки необязательного поля отправь минус (-).");
+        await say("LUX ADMIN\n/menu — главное меню\n/today — Пульс LUX, сводка за сутки\n/weather Москва — погода в городе\n/cancel — отменить ввод\n\nЗаявки: просмотр, одобрение с комментарием, отказ с причиной, архив и удаление из архива.\nЖители: создание и редактирование паспорта, активность.\nНовости: черновики, текст со смайликами, публикация.\nСсылки: создание, редактирование и видимость.\n\nЛюбое изменение требует подтверждения. Ввод действует 15 минут. Для очистки необязательного поля отправь минус (-).");
       } else if (data.startsWith("confirm:")) {
         if (state.mode !== "confirm" || data !== "confirm:" + state.token || (state.expires || 0) < Date.now()) {
           throw new VisibleError("Подтверждение устарело. Открой запись заново.");
