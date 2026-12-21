@@ -26,7 +26,9 @@ Deno.serve(async (request: Request) => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         chat_id: chat, text,
-        reply_markup: { inline_keyboard: [[{
+        reply_markup: { inline_keyboard: [
+          ...(typeof record.id === "string" && /^[0-9a-f-]{36}$/.test(record.id) ? [[{text:"Рассмотреть в Telegram",callback_data:"view:a:" + record.id}]] : []),
+          [{
           text: "Открыть админку", url: "https://sergeyyakshov-pixel.github.io/lux/admin.html"
         }]] }
       }),
