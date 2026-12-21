@@ -60,15 +60,42 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
   };
   const save = (state: State) => database("lux_telegram_admin_state",{on_conflict:"chat_id"},"POST",
     {chat_id:owner,state,updated_at:now()});
+  async function count(table: string, query: Row = {}) {
+    const params = new URLSearchParams({select:"id",...query});
+    const response = await network(base + "/rest/v1/" + table + "?" + params, {
+      headers:{apikey:key,Authorization:"Bearer " + key,Prefer:"count=exact",Range:"0-0"},
+      signal:AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error("Count unavailable");
+    const total = response.headers.get("content-range")?.split("/")[1];
+    if (!total || total === "*") throw new Error("Count missing");
+    return Number(total);
+  }
+  async function pulse() {
+    const [day,join,vacancy,residents,news] = await Promise.all([
+      count("lux_applications",{created_at:"gte." + new Date(Date.now()-86400000).toISOString()}),
+      count("lux_applications",{status:"eq.pending",application_type:"eq.join",archived_at:"is.null"}),
+      count("lux_applications",{status:"eq.pending",application_type:"eq.vacancy",archived_at:"is.null"}),
+      count("lux_residents",{is_active:"eq.true"}),
+      count("lux_news",{published:"eq.true",is_archived:"not.is.true",archived_at:"is.null"})
+    ]);
+    await say("ПУЛЬС LUX\n\nЗа последние 24 часа · " + day + " новых заявок" +
+      "\nЖдут решения · " + (join+vacancy) + "\nВступление · " + join + " / Вакансии · " + vacancy +
+      "\n\nАктивных жителей · " + residents + "\nОпубликованных новостей · " + news +
+      "\n\n" + (join+vacancy ? "Есть заявки, которым нужно твоё решение." : "Все заявки рассмотрены. Можно выдохнуть."),[
+        [button("Открыть вступление","list:a:join:0"),button("Открыть вакансии","list:a:vacancy:0")],
+        [button("Обновить сводку","pulse")],back
+      ]);
+  }
   async function menu() {
-    const rows = await database("lux_applications",{select:"application_type",status:"eq.pending",archived_at:"is.null"});
-    await say("LUX ADMIN\nНовые заявки · " + rows.length + "\nВыбери раздел.",[
+    const total = await count("lux_applications",{status:"eq.pending",archived_at:"is.null"});
+    await say("LUX ADMIN\nНовые заявки · " + total + "\nВыбери раздел.",[
       [button("Вступление","list:a:join:0"),button("Вакансии","list:a:vacancy:0")],
       [button("Все заявки","list:a:all:0"),button("Архив заявок","list:a:archive:0")],
       [button("Жители","list:r:all:0"),button("Новости","list:n:all:0")],
       [button("Ссылки","list:s:all:0"),button("Поиск","search")],
       [{text:"Админка на сайте",url:"https://sergeyyakshov-pixel.github.io/lux/admin.html"}],
-      [button("Помощь","help")]
+      [button("Пульс LUX","pulse"),button("Помощь","help")]
     ]);
   }
   async function list(e: string, filter: string, pageText: string, search?: string) {
@@ -181,6 +208,10 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
     // Owner setup endpoint. The token stays inside the function environment.
     if (request.headers.get("x-lux-secret") === secret) {
       const setup = await request.json().catch(() => null);
+      if (setup?.action === "pulse") {
+        try { await pulse(); return new Response("Sent"); }
+        catch { return new Response("Pulse unavailable",{status:502}); }
+      }
       if (setup?.action === "status") {
         try {
           const info = await telegram("getWebhookInfo",{});
@@ -198,6 +229,7 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
         await telegram("setMyCommands",{commands:[
           {command:"menu",description:"Открыть админку LUX"},
           {command:"cancel",description:"Отменить ввод"},
+          {command:"today",description:"Пульс LUX — сводка за сутки"},
           {command:"help",description:"Помощь"}]});
         await menu();
         return new Response("Ready");
@@ -229,8 +261,10 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
         state = {last:state.last};
         await save(state);
         await menu();
+      } else if (text === "/today" || data === "pulse") {
+        await pulse();
       } else if (text === "/help" || data === "help") {
-        await say("LUX ADMIN\n/menu — главное меню\n/cancel — отменить ввод\n\nЗаявки: просмотр, одобрение с комментарием, отказ с причиной, архив и удаление из архива.\nЖители: создание и редактирование паспорта, активность.\nНовости: черновики, текст со смайликами, публикация.\nСсылки: создание, редактирование и видимость.\n\nЛюбое изменение требует подтверждения. Ввод действует 15 минут. Для очистки необязательного поля отправь минус (-).");
+        await say("LUX ADMIN\n/menu — главное меню\n/today — Пульс LUX, сводка за сутки\n/cancel — отменить ввод\n\nЗаявки: просмотр, одобрение с комментарием, отказ с причиной, архив и удаление из архива.\nЖители: создание и редактирование паспорта, активность.\nНовости: черновики, текст со смайликами, публикация.\nСсылки: создание, редактирование и видимость.\n\nЛюбое изменение требует подтверждения. Ввод действует 15 минут. Для очистки необязательного поля отправь минус (-).");
       } else if (data.startsWith("confirm:")) {
         if (state.mode !== "confirm" || data !== "confirm:" + state.token || (state.expires || 0) < Date.now()) {
           throw new VisibleError("Подтверждение устарело. Открой запись заново.");

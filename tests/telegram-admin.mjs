@@ -28,6 +28,8 @@ async function network(url,options){
  const matches=row=>filters.every(([k,v])=>{
   if(v==='is.null')return row[k]==null;
   if(v==='not.is.null')return row[k]!=null;
+  if(v.startsWith('gte.'))return String(row[k]||'')>=v.slice(4);
+  if(v==='not.is.true')return row[k]!==true;
   if(v.startsWith('eq.'))return String(row[k])===v.slice(3);
   if(v.startsWith('ilike.'))return String(row[k]).toLowerCase().includes(v.slice(6).replaceAll('*','').toLowerCase());
   throw Error(v);
@@ -45,6 +47,7 @@ async function network(url,options){
  }else if(options.method==='DELETE'){
   writes++;tables[name]=table.filter(r=>!result.includes(r));
  }
+ if(options.headers.Prefer==='count=exact')return Response.json(result.slice(0,1),{headers:{'content-range':'0-0/'+result.length}});
  const offset=Number(u.searchParams.get('offset')||0),limit=Number(u.searchParams.get('limit')||1000);
  return Response.json(structuredClone(result.slice(offset,offset+limit)));
 }
@@ -90,4 +93,7 @@ await send('https://vk.ru/luxanmine');await send('-');await confirm();
 assert.equal(tables.lux_social_links[0].url,'https://vk.ru/luxanmine');
 const old=update;const before=messages.length;await send('/menu',null,true,old);
 assert.equal(messages.length,before);
+await send('/today');
+assert(messages.at(-1).text.includes('ПУЛЬС LUX'));
+assert(messages.at(-1).text.includes('Ждут решения · 0'));
 console.log('PASS owner-only, confirmation, duplicate updates, applicants, passports, news emojis, publication, stale edit, links, cancellation');
