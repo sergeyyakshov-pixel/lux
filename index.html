@@ -973,7 +973,87 @@ html { scroll-padding-top:90px; }
  .winter-actions { gap:14px; }
 }
 @media(prefers-reduced-motion:reduce) { .winter-island { animation:none !important; } }
-</style></head>
+</style><style id="lux-city-dialog-fix">
+#luxCityDetails {
+  position: fixed;
+  inset: auto;
+  left: 50%;
+  top: var(--city-dialog-y, 50%);
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(var(--city-dialog-height, 100dvh) - 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #7187a54d;
+  border-radius: 24px;
+  background: #111d30;
+  color: #eef4ff;
+  box-shadow: 0 24px 80px #02071480;
+}
+#luxCityDetails[open] { animation: lux-city-dialog-enter 180ms ease-out; }
+#luxCityDetails::backdrop { background: #030815b8; backdrop-filter: blur(7px); }
+#luxCityDetails > div > .glass {
+  margin: 0;
+  padding: 32px;
+  border: 0;
+  border-radius: 0;
+  width: auto;
+  min-height: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+#luxCityDetails h3 {
+  padding-right: 34px;
+  margin: 0 0 18px;
+  color: #f3f6fc;
+  font-size: 24px;
+  line-height: 1.3;
+}
+#luxCityDetails p {
+  color: #c2ccdc;
+  font-size: 16px;
+  line-height: 1.75;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#luxCityDetails .city-details-close {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #8ca0c033;
+  border-radius: 50%;
+  background: #ffffff07;
+  color: #e9eff9;
+  cursor: pointer;
+}
+#luxCityDetails .city-details-close:focus-visible {
+  outline: 2px solid #f5ce87;
+  outline-offset: 3px;
+}
+body:has(#luxCityDetails[open]) { overflow: hidden; }
+@keyframes lux-city-dialog-enter { from { opacity: 0; } to { opacity: 1; } }
+@media(max-width: 600px) {
+  #luxCityDetails > div > .glass { padding: 28px 23px; }
+  #luxCityDetails h3 { font-size: 22px; }
+  #luxCityDetails p { font-size: 15px; }
+}
+@media(prefers-reduced-motion: reduce) {
+  #luxCityDetails[open] { animation: none; }
+}
+</style>
+</head>
 
 <body>
 
@@ -1009,7 +1089,10 @@ html { scroll-padding-top:90px; }
 
   <!-- О ГОРОДЕ -->
 
-  <section id="about" class="strip"><div><small>О ГОРОДЕ</small><h2>Знакомься, LUX.</h2><a class="more" href="#residents">Жители　→</a></div><a class="tile designed-tile large-card" href="#detail0"><span class="tile-icon" data-lux-icon="BookOpen"></span><span class="tile-copy"><strong>История</strong><span class="tile-description">Как появился наш город</span></span><b aria-hidden="true">→</b></a><a class="tile designed-tile small-card" href="#news"><span class="tile-icon" data-lux-icon="Newspaper"></span><span class="tile-copy"><strong>Новости</strong></span><b aria-hidden="true">→</b></a><a class="tile designed-tile large-card" href="#detail2"><span class="tile-icon" data-lux-icon="House"></span><span class="tile-copy"><strong>Постройки</strong><span class="tile-description">Что есть в городе</span></span><b aria-hidden="true">→</b></a><a class="tile designed-tile small-card" href="#join" data-open-vacancy><span class="tile-icon" data-lux-icon="BriefcaseBusiness"></span><span class="tile-copy"><strong>Вакансии</strong></span><b aria-hidden="true">→</b></a></section><dialog><button aria-label="Закрыть">×</button><div id="detail0"><article class="glass">
+  <section id="about" class="strip"><div><small>О ГОРОДЕ</small><h2>Знакомься, LUX.</h2><a class="more" href="#residents">Жители　→</a></div><a class="tile designed-tile large-card" href="#detail0"><span class="tile-icon" data-lux-icon="BookOpen"></span><span class="tile-copy"><strong>История</strong><span class="tile-description">Как появился наш город</span></span><b aria-hidden="true">→</b></a><a class="tile designed-tile small-card" href="#news"><span class="tile-icon" data-lux-icon="Newspaper"></span><span class="tile-copy"><strong>Новости</strong></span><b aria-hidden="true">→</b></a><a class="tile designed-tile large-card" href="#detail2"><span class="tile-icon" data-lux-icon="House"></span><span class="tile-copy"><strong>Постройки</strong><span class="tile-description">Что есть в городе</span></span><b aria-hidden="true">→</b></a><a class="tile designed-tile small-card" href="#join" data-open-vacancy><span class="tile-icon" data-lux-icon="BriefcaseBusiness"></span><span class="tile-copy"><strong>Вакансии</strong></span><b aria-hidden="true">→</b></a></section><dialog id="luxCityDetails" aria-label="О городе LUX">
+<button type="button" class="city-details-close" aria-label="Закрыть окно">
+<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+</button><div id="detail0"><article class="glass">
         <h3>История 📰</h3>
         <p>
           LUX — небольшой город на сервере AnMine PE Владуса.
@@ -1418,16 +1501,45 @@ window.LUX_SUPABASE_ANON_KEY = "sb_publishable_E-FBkXbHAFe9PYVBJZjcCQ_5drtgLhB";
 <!-- ОСНОВНОЙ JAVASCRIPT -->
 
 <script>
-const modal = document.querySelector('dialog');
-document.querySelectorAll('.tile[href^="#detail"]').forEach(link=>{
-  link.onclick = event=>{
-    event.preventDefault();
-    for(const block of modal.querySelectorAll(':scope > div')) block.hidden='#'+block.id!==link.hash;
-    modal.showModal();
+(() => {
+  const modal = document.getElementById('luxCityDetails');
+  let opener = null;
+  const viewport = window.visualViewport;
+  const center = () => {
+    const height = viewport?.height || innerHeight;
+    modal.style.setProperty('--city-dialog-height', height + 'px');
+    modal.style.setProperty('--city-dialog-y', ((viewport?.offsetTop || 0) + height / 2) + 'px');
   };
-});
-modal.onclick=e=>{if(e.target===modal || e.target.closest('button')) modal.close()};
-
+  document.querySelectorAll('.tile[href^="#detail"]').forEach(link => {
+    link.addEventListener('click', event => {
+      const selected = modal.querySelector(link.hash);
+      if (!selected) return;
+      event.preventDefault();
+      opener = link;
+      for (const block of modal.querySelectorAll(':scope > div')) {
+        block.hidden = block !== selected;
+      }
+      const heading = selected.querySelector('h3');
+      if (heading) {
+        heading.id = selected.id + '-title';
+        modal.setAttribute('aria-labelledby', heading.id);
+      }
+      center();
+      viewport?.addEventListener('resize', center);
+      viewport?.addEventListener('scroll', center);
+      modal.showModal();
+      modal.querySelector('.city-details-close').focus();
+    });
+  });
+  modal.addEventListener('click', event => {
+    if (event.target === modal || event.target.closest('.city-details-close')) modal.close();
+  });
+  modal.addEventListener('close', () => {
+    viewport?.removeEventListener('resize', center);
+    viewport?.removeEventListener('scroll', center);
+    opener?.focus();
+  });
+})();
 </script>
 <script>
 (() => {
