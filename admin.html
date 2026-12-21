@@ -1144,6 +1144,7 @@ window.LUX_SUPABASE_ANON_KEY = "sb_publishable_E-FBkXbHAFe9PYVBJZjcCQ_5drtgLhB";
         <small>LUMINOUS URBAN XPERIENCE</small>
         <h1>✦ LUX ADMIN</h1>
         <p id="luxAdminName"></p>
+        <p id="newApplicationCount" role="status" aria-live="polite">Проверяем новые заявки…</p>
         <button class="danger" id="luxLogout">Выйти</button>
       </div>
 
@@ -1313,6 +1314,7 @@ window.LUX_SUPABASE_ANON_KEY = "sb_publishable_E-FBkXbHAFe9PYVBJZjcCQ_5drtgLhB";
 
     bindPanel();
     loadAll();
+    startApplicationRefresh();
   }
 
   // ======================================
@@ -1558,25 +1560,74 @@ window.LUX_SUPABASE_ANON_KEY = "sb_publishable_E-FBkXbHAFe9PYVBJZjcCQ_5drtgLhB";
   // ЗАЯВКИ
   // ======================================
 
-  async function loadApplications(type) {
+  const applicationVersions = { join: 0, vacancy: 0 };
+  const applicationLoading = { join: 0, vacancy: 0 };
+  let applicationRefreshTimer = null;
+  let applicationRefreshRunning = false;
+
+  function updateNewApplicationCount() {
+    const pending = type => applications[type].filter(item =>
+      item.status === 'pending' && !item.archived_at
+    ).length;
+    const join = pending('join');
+    const vacancy = pending('vacancy');
+    $('newApplicationCount').textContent =
+      `Новые заявки · ${join + vacancy} (вступление ${join}, вакансии ${vacancy})`;
+  }
+
+  function canRefreshApplications() {
+    return admin && !document.hidden &&
+      !document.querySelector('dialog[open], #joinList button:disabled, #vacancyList button:disabled') &&
+      !document.activeElement?.closest('#joinList, #vacancyList');
+  }
+
+  async function refreshApplications() {
+    if (applicationRefreshRunning || !canRefreshApplications()) return;
+    applicationRefreshRunning = true;
+    try {
+      await Promise.all(['join', 'vacancy'].map(type => loadApplications(type, true)));
+    } catch {
+      // Keep the current list and retry on the next interval.
+    } finally {
+      applicationRefreshRunning = false;
+    }
+  }
+
+  function startApplicationRefresh() {
+    clearInterval(applicationRefreshTimer);
+    applicationRefreshTimer = setInterval(refreshApplications, 30000);
+  }
+
+  document.addEventListener('visibilitychange', refreshApplications);
+
+  async function loadApplications(type, quiet = false) {
     checkAdmin();
-
+    if (quiet && applicationLoading[type]) return;
+    const version = ++applicationVersions[type];
+    const currentAdmin = admin;
+    applicationLoading[type]++;
     const list = $(type === 'join' ? 'joinList' : 'vacancyList');
-    list.textContent = 'Загружаем заявки...';
-
-    const { data, error } = await db
-      .from(TABLES.applications)
-      .select('id,minecraft_nickname,telegram,message,status,created_at,application_type,position,reviewed_by,reviewed_at,admin_comment,archived_at')
-      .eq('application_type', type)
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-
-    applications[type] = data || [];
-    renderApplications(type);
+    if (!quiet) list.textContent = 'Загружаем заявки...';
+    try {
+      const { data, error } = await db
+        .from(TABLES.applications)
+        .select('id,minecraft_nickname,telegram,message,status,created_at,application_type,position,reviewed_by,reviewed_at,admin_comment,archived_at')
+        .eq('application_type', type)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      if (admin !== currentAdmin || version !== applicationVersions[type]) return;
+      if (quiet && !canRefreshApplications()) return;
+      const rows = data || [];
+      if (quiet && JSON.stringify(rows) === JSON.stringify(applications[type])) return;
+      applications[type] = rows;
+      renderApplications(type);
+    } finally {
+      applicationLoading[type]--;
+    }
   }
 
   function renderApplications(type) {
+    updateNewApplicationCount();
     const list = $(type === 'join' ? 'joinList' : 'vacancyList');
     const count = $(type === 'join' ? 'joinCount' : 'vacancyCount');
 
@@ -2458,6 +2509,7 @@ window.LUX_SUPABASE_ANON_KEY = "sb_publishable_E-FBkXbHAFe9PYVBJZjcCQ_5drtgLhB";
 
     db.auth.onAuthStateChange(event => {
       if (event === 'SIGNED_OUT') {
+        clearInterval(applicationRefreshTimer);
         admin = null;
         adminUserId = null;
         $('luxDashboard')?.remove();
