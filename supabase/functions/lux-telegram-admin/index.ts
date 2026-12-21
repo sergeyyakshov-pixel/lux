@@ -19,6 +19,7 @@ const now = () => new Date().toISOString();
 class VisibleError extends Error {}
 
 export function createHandler(env = (name: string) => Deno.env.get(name), network = fetch) {
+  const appUrl = "https://sergeyyakshov-pixel.github.io/lux/admin-mini.html";
   const token = env("LUX_TELEGRAM_BOT_TOKEN") || "";
   const owner = env("LUX_TELEGRAM_CHAT_ID") || "";
   const secret = env("LUX_WEBHOOK_SECRET") || "";
@@ -179,6 +180,7 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
   async function menu() {
     const total = await count("lux_applications",{status:"eq.pending",archived_at:"is.null"});
     await say("LUX ADMIN\nНовые заявки · " + total + "\nВыбери раздел.",[
+      [{text:"Открыть панель LUX",web_app:{url:appUrl}}],
       [button("Вступление","list:a:join:0"),button("Вакансии","list:a:vacancy:0")],
       [button("Все заявки","list:a:all:0"),button("Архив заявок","list:a:archive:0")],
       [button("Жители","list:r:all:0"),button("Новости","list:n:all:0")],
@@ -302,6 +304,23 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
         try { await pulse(); return new Response("Sent"); }
         catch { return new Response("Pulse unavailable",{status:502}); }
       }
+      if (setup?.action === "mini-status") {
+        try {
+          const encoder=new TextEncoder();
+          const seed=await crypto.subtle.importKey("raw",encoder.encode("WebAppData"),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+          const derived=await crypto.subtle.sign("HMAC",seed,encoder.encode(token));
+          const signingKey=await crypto.subtle.importKey("raw",derived,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+          const params=new URLSearchParams({auth_date:String(Math.floor(Date.now()/1000)),user:JSON.stringify({id:Number(owner),first_name:"LUX"})});
+          const check=[...params.entries()].sort(([a],[b])=>a<b?-1:1).map(([k,v])=>k+"="+v).join("\n");
+          const signature=new Uint8Array(await crypto.subtle.sign("HMAC",signingKey,encoder.encode(check)));
+          params.set("hash",[...signature].map(v=>v.toString(16).padStart(2,"0")).join(""));
+          const response=await network(base+"/functions/v1/lux-telegram-mini",{
+            method:"POST",headers:{"content-type":"application/json","x-telegram-init-data":params.toString()},
+            body:JSON.stringify({action:"overview"}),signal:AbortSignal.timeout(20000)
+          });
+          return Response.json({api_status:response.status,ok:response.ok});
+        } catch { return new Response("Mini App check failed",{status:502}); }
+      }
       if (setup?.action === "status") {
         try {
           const info = await telegram("getWebhookInfo",{});
@@ -322,6 +341,7 @@ export function createHandler(env = (name: string) => Deno.env.get(name), networ
           {command:"today",description:"Пульс LUX — сводка за сутки"},
           {command:"weather",description:"Погода — /weather Москва"},
           {command:"help",description:"Помощь"}]});
+        await telegram("setChatMenuButton",{chat_id:owner,menu_button:{type:"web_app",text:"Панель LUX",web_app:{url:appUrl}}});
         await menu();
         return new Response("Ready");
       } catch { return new Response("Setup failed",{status:502}); }
