@@ -111,7 +111,7 @@ export function createApi(env=(key:string)=>Deno.env.get(key),network=fetch) {
     try {
       if(request.method!=="POST")throw new ApiError(405,"Используй POST.");
       if(!appSecret || !appId || !base || !key)throw new ApiError(503,"Панель временно недоступна.");
-      const user=await verifyVKLaunch(request.headers.get("x-vk-launch-params")||"",appSecret,appId,owner);
+      const user=await verifyVKLaunch(request.headers.get("x-vk-launch-params")||"",appSecret,appId,"");
       if(Number(request.headers.get("content-length"))>200000)throw new ApiError(413,"Слишком большой запрос.");
       const raw=await request.text();
       if(raw.length>200000)throw new ApiError(413,"Слишком большой запрос.");
@@ -119,10 +119,24 @@ export function createApi(env=(key:string)=>Deno.env.get(key),network=fetch) {
       try {body=JSON.parse(raw);}catch {throw new ApiError(400,"Некорректный запрос.");}
       if(!body || typeof body!=="object" || Array.isArray(body))throw new ApiError(400,"Некорректный запрос.");
       const {action,entity:e,id}=body;
-      if(action==="identity")return reply({user_id:user.id,configured:Boolean(owner)});
+      const isOwner=Boolean(owner && user.id===owner);
+      let administrator:Row|null=null;
+      if(owner && !isOwner) {
+        const access=await db("lux_vk_admins",{
+          select:"user_id,display_name,actor_id",
+          user_id:"eq."+user.id,is_active:"eq.true",limit:"1"
+        });
+        administrator=access[0] || null;
+        if(!administrator)throw new ApiError(403,"Нет доступа. Панель доступна администрации LUX.");
+      }
+      if(action==="identity")return reply({
+        user_id:user.id,configured:Boolean(owner),role:isOwner?"owner":administrator?"editor":null
+      });
       if(!owner)throw new ApiError(503,"Нужно подключить владельца ВКонтакте.");
       const owners=await db("lux_admins",{select:"user_id,username",role:"eq.owner",limit:"2"});
       if(owners.length!==1)throw new ApiError(403,"Проверь владельца проекта.");
+      const actorId=isOwner?owners[0].user_id:administrator!.actor_id;
+      const actorName=isOwner?owners[0].username:administrator!.display_name || "Администратор";
       if(action==="overview") {
         const [join,vacancy,day,residents,news,recent]=await Promise.all([
           db("lux_applications",{status:"eq.pending",application_type:"eq.join",archived_at:"is.null"}, "GET",undefined,true),
@@ -132,7 +146,7 @@ export function createApi(env=(key:string)=>Deno.env.get(key),network=fetch) {
           db("lux_news",{published:"eq.true",is_archived:"not.is.true",archived_at:"is.null"},"GET",undefined,true),
           db("lux_applications",{select:"*",status:"eq.pending",archived_at:"is.null",order:"created_at.desc,id.desc",limit:"4"})
         ]);
-        return reply({user:{name:owners[0].username},join,vacancy,day,residents,news,recent});
+        return reply({user:{name:actorName},join,vacancy,day,residents,news,recent});
       }
       if(!entities[e])throw new ApiError(400,"Раздел не найден.");
       if(action==="list") {
@@ -174,7 +188,7 @@ export function createApi(env=(key:string)=>Deno.env.get(key),network=fetch) {
         const comment=String(body.comment || "").trim();
         if(comment.length>2000 || (body.status==="rejected" && !comment))throw new ApiError(400,"Укажи причину отказа до 2000 символов.");
         return reply(await change(e,id,body.original,{status:body.status,admin_comment:comment||null,
-          reviewed_by:owners[0].user_id,reviewed_at:new Date().toISOString()}));
+          reviewed_by:actorId,reviewed_at:new Date().toISOString()}));
       }
       if(e==="a" && action==="archive")return reply(await change(e,id,body.original,{archived_at:body.archived?new Date().toISOString():null}));
       throw new ApiError(400,"Действие не найдено.");

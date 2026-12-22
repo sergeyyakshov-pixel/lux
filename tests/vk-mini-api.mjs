@@ -14,7 +14,7 @@ for(const raw of ['',signed('9'),signed(owner,4000),signed(owner,0,'7002'),signe
  await assert.rejects(verifyVKLaunch(raw,secret,appId,owner));
 }
 let dbCalls=0;
-const tables={lux_admins:[{user_id:'owner-id',username:'Mayor',role:'owner'}],lux_applications:[{id:'a1',minecraft_nickname:'Player',application_type:'join',status:'pending',archived_at:null,created_at:new Date().toISOString()}],lux_news:[],lux_residents:[],lux_social_links:[]};
+const tables={lux_vk_admins:[],lux_admins:[{user_id:'owner-id',username:'Mayor',role:'owner'}],lux_applications:[{id:'a1',minecraft_nickname:'Player',application_type:'join',status:'pending',archived_at:null,created_at:new Date().toISOString()}],lux_news:[],lux_residents:[],lux_social_links:[]};
 async function network(url,options){
  dbCalls++;
  const u=new URL(url),body=options.body?JSON.parse(options.body):null;
@@ -51,8 +51,8 @@ async function request(action,values={},auth=signed(),origin='https://sergeyyaks
  return {status:r.status,data:r.status===403&&origin!=='https://sergeyyakshov-pixel.github.io'?null:await r.json()};
 }
 assert.equal((await request('overview',{},'')).status,401);assert.equal(dbCalls,0);
-assert.equal((await request('overview',{},signed('8'))).status,403);assert.equal(dbCalls,0);
-assert.equal((await request('overview',{},signed(),'https://evil.invalid')).status,403);assert.equal(dbCalls,0);
+assert.equal((await request('overview',{},signed('8'))).status,403);assert.equal(dbCalls,1);
+assert.equal((await request('overview',{},signed(),'https://evil.invalid')).status,403);assert.equal(dbCalls,1);
 let result=await request('overview');assert.equal(result.data.join,1);assert.equal(result.data.recent[0].minecraft_nickname,'Player');
 const original=structuredClone(tables.lux_applications[0]);
 assert.equal((await request('review',{entity:'a',id:'a1',original,status:'rejected',comment:''})).status,400);
@@ -75,5 +75,14 @@ let noOwner=await unconfigured(new Request('https://api',{method:'POST',headers:
 assert.equal(noOwner.status,200);assert.equal((await noOwner.json()).configured,false);assert.equal(dbCalls,before);
 noOwner=await unconfigured(new Request('https://api',{method:'POST',headers:{'x-vk-launch-params':signed()},body:JSON.stringify({action:'overview'})}));
 assert.equal(noOwner.status,503);assert.equal(dbCalls,before);
+tables.lux_vk_admins.push({user_id:'8',display_name:'Заместитель',actor_id:'12345678-1111-2222-3333-123456789012',is_active:true});
+let staff=await request('overview',{},signed('8'));
+assert.equal(staff.status,200);assert.equal(staff.data.user.name,'Заместитель');
+tables.lux_applications.push({id:'a2',minecraft_nickname:'Second',application_type:'join',status:'pending',archived_at:null});
+staff=await request('review',{entity:'a',id:'a2',original:structuredClone(tables.lux_applications.at(-1)),status:'approved',comment:'Принято'},signed('8'));
+assert.equal(staff.status,200);assert.equal(staff.data.reviewed_by,tables.lux_vk_admins[0].actor_id);
+tables.lux_vk_admins[0].is_active=false;
+assert.equal((await request('overview',{},signed('8'))).status,403);
+console.log('PASS explicit VK admin access, distinct audit identity, immediate revocation');
 console.log('PASS owner setup reveals only verified own ID, other APIs blocked without owner');
 console.log('PASS VK signed launch, correct app ID, owner, expiration, tampering, duplicate fields, CORS, private data, approval, validation, optimistic concurrency, news CRUD');
