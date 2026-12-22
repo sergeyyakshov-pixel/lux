@@ -1663,7 +1663,12 @@
         body: { code: accessCode }
       });
 
-      if (error) throw error;
+      if (error) {
+        let details;
+        try { details = await error.context?.json(); } catch {}
+        const retry = error.context?.headers?.get('retry-after');
+        throw new Error((details?.error || 'Не удалось выполнить вход.') + (retry ? ' Повтори через ' + retry + ' сек.' : ''));
+      }
 
       if (!data?.token_hash) {
         throw new Error(data?.error || 'hyper-action не вернула token_hash.');
@@ -1731,3 +1736,4 @@
   }
 
 })();
+

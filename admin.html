@@ -3,6 +3,9 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-fKciYVMoLWzGVlgvwpEBq9AwGoC6ugORMEfHAvb8x9E=' 'sha256-KgM2V+UDtOySvtRRr0IB3KlB5ibV1hoCWv6FpbY5aa4=' 'sha256-6ILs743CUS8Fjqr5R2tv1h5YQhJF47DI2PWN/X54d+0=' 'sha256-0wqe/zZ6lJgOg6bYDyTDSC26ADjvwoRYb9ZgAAWU8F4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src https://hxdlrvrymoffsjebereh.supabase.co wss://hxdlrvrymoffsjebereh.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LUX — Админ-панель</title>
   <style>* {
@@ -786,7 +789,7 @@ dialog[open] { animation: dialog-enter 200ms ease-out; }
   </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/supabase-2.121.0.min.js" integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena" crossorigin="anonymous"></script>
 <script>
 window.LUX_SUPABASE_URL = "https://hxdlrvrymoffsjebereh.supabase.co";
 window.LUX_SUPABASE_ANON_KEY = "sb_publishable_E-FBkXbHAFe9PYVBJZjcCQ_5drtgLhB";
@@ -2458,7 +2461,12 @@ window.LUX_SUPABASE_ANON_KEY = "sb_publishable_E-FBkXbHAFe9PYVBJZjcCQ_5drtgLhB";
         body: { code: accessCode }
       });
 
-      if (error) throw error;
+      if (error) {
+        let details;
+        try { details = await error.context?.json(); } catch {}
+        const retry = error.context?.headers?.get('retry-after');
+        throw new Error((details?.error || 'Не удалось выполнить вход.') + (retry ? ' Повтори через ' + retry + ' сек.' : ''));
+      }
 
       if (!data?.token_hash) {
         throw new Error(data?.error || 'hyper-action не вернула token_hash.');
@@ -2675,3 +2683,4 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 </script>
 </body>
 </html>
+

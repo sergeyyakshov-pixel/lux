@@ -3,6 +3,9 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-fKciYVMoLWzGVlgvwpEBq9AwGoC6ugORMEfHAvb8x9E=' 'sha256-xPjRczFYOBnLu/UASeJIsgJzQMjC0F299NjUxkNFSk4=' 'sha256-Ic4bS15LxZT4uEvXLHfZKoV0w/bxgEuA3yiUGRUAo4E=' 'sha256-LFlnB8dfg9P1uC4GqLl105nXyxxxy7WhD3tEmJqCJiI=' 'sha256-SfSC0uFZddkx1AXxULhh87J/F9ywT2CMXtsmlavtN3k=' 'sha256-6ILs743CUS8Fjqr5R2tv1h5YQhJF47DI2PWN/X54d+0=' 'sha256-iVpefDsnX031E3mdBpJlOsAEg1+QJoNwec3uMHtEII8=' 'sha256-vUSTO3lMUz4x5iOR/5uw03Ly8wpUwlrG+D/1PkGYrdY=' 'sha256-PjHENwYjCjip5i/O3YR5//sSkYDgGrmhHT4YmJsciHo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src https://hxdlrvrymoffsjebereh.supabase.co wss://hxdlrvrymoffsjebereh.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070b16">
   <meta name="description" content="LUX — уютный Minecraft-город на сервере AnMine PE.">
@@ -1491,7 +1494,7 @@ body:has(#luxCityDetails[open]) { overflow: hidden; }
 
 <!-- SUPABASE -->
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/supabase-2.121.0.min.js" integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena" crossorigin="anonymous"></script>
 <script>
 window.LUX_SUPABASE_URL = "https://hxdlrvrymoffsjebereh.supabase.co";
 window.LUX_SUPABASE_ANON_KEY = "sb_publishable_E-FBkXbHAFe9PYVBJZjcCQ_5drtgLhB";
@@ -3010,3 +3013,4 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
 </script></body>
 </html>
+
