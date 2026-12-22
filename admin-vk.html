@@ -84,10 +84,7 @@ const bridge=window.vkBridge;
 const launchParams=window.location.search.slice(1);
 const launch=new URLSearchParams(launchParams);
 const hasVKLaunch=launch.has('sign')&&launch.has('vk_app_id');
-const hostAppUrl=()=>{
- const id=launch.get('vk_app_id');
- return id&&/^[1-9][0-9]*$/.test(id)?'https://vk.com/app'+id:'https://vk.ru/luxanmine';
-};
+const hostAppUrl=()=> 'https://vk.ru/app54986011';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
