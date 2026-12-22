@@ -39,7 +39,7 @@ export async function verifyVKLaunch(raw:string,secret:string,appId:string,owner
 }
 export function createApi(env=(key:string)=>Deno.env.get(key),network=fetch) {
   const appSecret=env("LUX_VK_APP_SECRET") || "";
-  const appId=env("LUX_VK_APP_ID") || "";
+  const appId=(env("LUX_VK_APP_ID") || "54986011").trim();
   const owner=env("LUX_VK_ADMIN_ID") || "";
   const base=env("SUPABASE_URL") || "";
   const key=env("SUPABASE_SERVICE_ROLE_KEY") || JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}").default || "";
