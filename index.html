@@ -3,7 +3,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-fKciYVMoLWzGVlgvwpEBq9AwGoC6ugORMEfHAvb8x9E=' 'sha256-xPjRczFYOBnLu/UASeJIsgJzQMjC0F299NjUxkNFSk4=' 'sha256-Ic4bS15LxZT4uEvXLHfZKoV0w/bxgEuA3yiUGRUAo4E=' 'sha256-LFlnB8dfg9P1uC4GqLl105nXyxxxy7WhD3tEmJqCJiI=' 'sha256-SfSC0uFZddkx1AXxULhh87J/F9ywT2CMXtsmlavtN3k=' 'sha256-6ILs743CUS8Fjqr5R2tv1h5YQhJF47DI2PWN/X54d+0=' 'sha256-iVpefDsnX031E3mdBpJlOsAEg1+QJoNwec3uMHtEII8=' 'sha256-vUSTO3lMUz4x5iOR/5uw03Ly8wpUwlrG+D/1PkGYrdY=' 'sha256-PjHENwYjCjip5i/O3YR5//sSkYDgGrmhHT4YmJsciHo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src https://hxdlrvrymoffsjebereh.supabase.co wss://hxdlrvrymoffsjebereh.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-fKciYVMoLWzGVlgvwpEBq9AwGoC6ugORMEfHAvb8x9E=' 'sha256-xPjRczFYOBnLu/UASeJIsgJzQMjC0F299NjUxkNFSk4=' 'sha256-Ic4bS15LxZT4uEvXLHfZKoV0w/bxgEuA3yiUGRUAo4E=' 'sha256-LFlnB8dfg9P1uC4GqLl105nXyxxxy7WhD3tEmJqCJiI=' 'sha256-SfSC0uFZddkx1AXxULhh87J/F9ywT2CMXtsmlavtN3k=' 'sha256-6ILs743CUS8Fjqr5R2tv1h5YQhJF47DI2PWN/X54d+0=' 'sha256-iVpefDsnX031E3mdBpJlOsAEg1+QJoNwec3uMHtEII8=' 'sha256-vUSTO3lMUz4x5iOR/5uw03Ly8wpUwlrG+D/1PkGYrdY=' 'sha256-PjHENwYjCjip5i/O3YR5//sSkYDgGrmhHT4YmJsciHo=' 'sha256-vZUtSmTXe9kkQIHvDOSL7bS/XUEUM/BufleNMf7+ujg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src https://hxdlrvrymoffsjebereh.supabase.co wss://hxdlrvrymoffsjebereh.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3011,6 +3011,109 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   });
 })();
 
-</script></body>
+</script><script data-lux-preferences>
+(() => {
+  const spring = !!document.getElementById('glassDock');
+  const key = 'lux-display-preferences-v1';
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  let prefs = { effects: !media.matches, motion: !media.matches, theme: 'auto' };
+  try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch {}
+  const style = document.createElement('style');
+  style.textContent = `
+.lux-seal{width:112px;height:112px;border:3px double currentColor;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--ink,#809bc4);transform:rotate(-11deg);margin:22px auto;opacity:.85;font:700 11px/1.2 sans-serif;letter-spacing:2px;text-align:center}.lux-seal strong{font-size:29px;letter-spacing:3px}.lux-seal small{font-size:9px;letter-spacing:1px}
+.lux-display-button{position:fixed;left:14px;bottom:calc(105px + env(safe-area-inset-bottom));z-index:24;width:43px;height:43px;border-radius:50%;background:#e8f0e4;color:#1e392c;border:1px solid #ffffff80;box-shadow:0 3px 20px #0002;cursor:pointer;display:grid;place-items:center}
+body:has(dialog[open]) .lux-display-button,body.menu-open .lux-display-button{visibility:hidden}
+#luxDisplaySettings{box-sizing:border-box;position:fixed;inset:0!important;transform:none!important;margin:auto;width:min(430px,calc(100% - 28px));max-height:calc(100dvh - 36px);height:fit-content;overflow:auto;border-radius:26px;border:1px solid #b5c6b8;padding:26px;background:#f5f6ee;color:#203a2b;box-shadow:0 20px 80px #0005;font:16px/1.5 sans-serif}
+#luxDisplaySettings::backdrop{background:#071b1766;backdrop-filter:blur(8px)}
+#luxDisplaySettings h2{font-size:25px;margin:0 0 18px}#luxDisplaySettings label{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0;border-top:1px solid #91a59755}
+#luxDisplaySettings input{width:24px;height:24px;accent-color:#365e45}#luxDisplaySettings select{max-width:52%;padding:9px;border-radius:10px;background:#fff;color:#203a2b;border:1px solid #a9b9a9;font:inherit}
+#luxDisplaySettings button{padding:12px 20px;border-radius:14px;background:#234332;color:white;border:0;font:inherit;cursor:pointer;width:100%;margin-top:16px}
+html[data-theme=night] #luxDisplaySettings,html[data-lux-theme=night] #luxDisplaySettings{background:#132b23;color:#e9efdf}
+html[data-lux-theme=day] body{background:#edf2f6!important;color:#243448!important}
+html[data-lux-theme=day] .glass,html[data-lux-theme=day] .tile,html[data-lux-theme=day] .luxPassportWindow{background:#e0e9f2!important;color:#243448!important}
+html[data-lux-theme=day] h1,html[data-lux-theme=day] h2,html[data-lux-theme=day] h3,html[data-lux-theme=day] p,html[data-lux-theme=day] a{color:inherit}
+html[data-lux-effects=off] #luxSnow{display:none!important}
+html[data-lux-motion=off]{scroll-behavior:auto!important}
+html[data-lux-motion=off] *,html[data-lux-motion=off] *::before,html[data-lux-motion=off] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-lux-motion=off] .reveal{opacity:1!important;transform:none!important}
+.lux-season-particles{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.lux-season-particles span{position:absolute;top:-30px;width:9px;height:15px;border-radius:80% 10% 80% 20%;background:#e8b6ad88;animation:luxPetal 17s linear infinite}
+@keyframes luxPetal{to{transform:translate(70px,110vh) rotate(420deg)}}
+html[data-lux-effects=off] .lux-season-particles,html[data-lux-motion=off] .lux-season-particles{display:none}
+`;
+  document.head.append(style);
+  const trigger = document.createElement('button');
+  trigger.className = 'lux-display-button';
+  trigger.setAttribute('aria-label', 'Настройки оформления');
+  trigger.title = 'Настройки оформления';
+  trigger.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="3" fill="currentColor"/><circle cx="16" cy="17" r="3" fill="currentColor"/></svg>';
+  const dialog = document.createElement('dialog');
+  dialog.id = 'luxDisplaySettings';
+  dialog.setAttribute('aria-labelledby', 'luxDisplayTitle');
+  dialog.innerHTML = '<h2 id="luxDisplayTitle">Настройки оформления</h2><label>Тема<select name="theme"><option value="auto">Как на устройстве</option><option value="day">Дневная</option><option value="night">Ночная</option></select></label><label>' + (spring ? 'Весенние лепестки' : 'Падающий снег') + '<input type="checkbox" name="effects"></label><label>Анимации<input type="checkbox" name="motion"></label><button type="button">Готово</button>';
+  document.body.append(trigger, dialog);
+  if (spring) {
+    const particles = document.createElement('div');
+    particles.className = 'lux-season-particles';
+    particles.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 12; i++) {
+      const leaf = document.createElement('span');
+      leaf.style.left = (i * 8.2) + '%';
+      leaf.style.animationDelay = (-i * 1.4) + 's';
+      particles.append(leaf);
+    }
+    document.body.append(particles);
+  }
+  function applyTheme() {
+    const mode = prefs.theme === 'auto' ? (systemTheme.matches ? 'night' : 'day') : prefs.theme;
+    if (spring) {
+      const current = document.documentElement.dataset.theme;
+      if (current !== mode) document.getElementById('themeToggle')?.click();
+      if (prefs.theme === 'auto') document.getElementById('themeAuto')?.click();
+    } else document.documentElement.dataset.luxTheme = mode;
+  }
+  function apply() {
+    document.documentElement.dataset.luxEffects = prefs.effects ? 'on' : 'off';
+    document.documentElement.dataset.luxMotion = prefs.motion ? 'on' : 'off';
+    applyTheme();
+    try { localStorage.setItem(key, JSON.stringify(prefs)); } catch {}
+  }
+  trigger.addEventListener('click', () => {
+    if (spring) { try { prefs.theme = localStorage.getItem('lux-spring-theme') || 'auto'; } catch {} }
+    dialog.querySelector('[name=theme]').value = prefs.theme;
+    for (const field of ['effects', 'motion']) dialog.querySelector('[name=' + field + ']').checked = prefs[field];
+    dialog.showModal();
+  });
+  dialog.addEventListener('change', event => {
+    const input = event.target;
+    prefs[input.name] = input.type === 'checkbox' ? input.checked : input.value;
+    apply();
+  });
+  dialog.querySelector('button').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => trigger.focus());
+  systemTheme.addEventListener('change', () => { if (prefs.theme === 'auto') applyTheme(); });
+  if (spring) {
+    try { prefs.theme = localStorage.getItem('lux-spring-theme') || prefs.theme; } catch {}
+  }
+  apply();
+  function sealPassports() {
+    document.querySelectorAll('.passport-v2,.luxPassportWindow').forEach(passport => {
+      if (passport.querySelector('.lux-seal')) return;
+      const seal = document.createElement('div');
+      seal.className = 'lux-seal';
+      seal.setAttribute('aria-label', 'Печать города LUX, AnMine PE');
+      seal.innerHTML = '<span>ГОРОД</span><strong>LUX</strong><small>ANMINE PE</small>';
+      const footer = passport.querySelector('.passport-actions,.luxPassportFooter');
+      passport.insertBefore(seal, footer || null);
+    });
+  }
+  new MutationObserver(sealPassports).observe(document.body, { childList: true, subtree: true });
+  sealPassports();
+})();
+
+</script>
+</body>
 </html>
 
